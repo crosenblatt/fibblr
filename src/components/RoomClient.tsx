@@ -23,15 +23,6 @@ function useSavedName() {
   return useSyncExternalStore(emptySubscribe, getSavedName, () => "");
 }
 
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
-
 export function RoomClient({ code }: { code: string }) {
   const currentUser = useQuery(api.users.current);
   const savedName = useSavedName();
@@ -73,21 +64,11 @@ export function RoomClient({ code }: { code: string }) {
     return (
       <main className="mx-auto flex max-w-lg flex-1 flex-col justify-center gap-3 px-6">
         <h1 className="text-2xl font-semibold">Room not found</h1>
-        <p className="text-[#d7d1c4]">This room expired or the link is wrong.</p>
+        <p className="text-[#d7d1c4]">
+          The link is wrong or the room creator deleted it.
+        </p>
         <Link className="text-[#c8b48a] underline" href="/">
-          Create a new game
-        </Link>
-      </main>
-    );
-  }
-
-  if (room.status === "expired") {
-    return (
-      <main className="mx-auto flex max-w-lg flex-1 flex-col justify-center gap-3 px-6">
-        <h1 className="text-2xl font-semibold">Room expired</h1>
-        <p className="text-[#d7d1c4]">Sessions last 3 hours from creation.</p>
-        <Link className="text-[#c8b48a] underline" href="/">
-          Create a new game
+          View your rooms
         </Link>
       </main>
     );
@@ -155,23 +136,22 @@ function RoomView({
   onJoin: (event: React.FormEvent) => void;
   copyLink: () => void;
 }) {
-  const now = useNow();
-  const remainingMin = Math.max(0, Math.ceil((room.expiresAt - now) / 60000));
   const you = room.you ?? null;
   const isPlayer = Boolean(you);
   const router = useRouter();
-  const closeRoom = useMutation(api.rooms.closeRoom);
-  const [closing, setClosing] = useState(false);
+  const deleteRoom = useMutation(api.rooms.deleteRoom);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  async function onCloseSession() {
-    setClosing(true);
+  async function onDeleteRoom() {
+    setDeleting(true);
     setError(null);
     try {
-      await closeRoom({ code });
+      await deleteRoom({ code });
       router.push("/");
     } catch (err) {
-      setClosing(false);
-      setError(err instanceof Error ? err.message : "Could not close the room.");
+      setDeleting(false);
+      setError(err instanceof Error ? err.message : "Could not delete the room.");
     }
   }
 
@@ -185,7 +165,7 @@ function RoomView({
           <h1 className="text-2xl font-semibold">Room</h1>
         </div>
         <div className="flex items-center gap-2 text-sm text-[#d7d1c4]">
-          <span>Expires in {remainingMin} min</span>
+          <span>Persistent room</span>
           <button
             type="button"
             onClick={copyLink}
@@ -193,6 +173,35 @@ function RoomView({
           >
             {copied ? "Copied" : "Copy invite link"}
           </button>
+          {room.isOwner ? (
+            confirmDelete ? (
+              <>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void onDeleteRoom()}
+                  className="rounded-md border border-red-400 px-3 py-1.5 text-red-300 disabled:opacity-50"
+                >
+                  {deleting ? "Deleting…" : "Confirm delete"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-md border border-[#3d4a44] px-3 py-1.5"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="rounded-md border border-[#3d4a44] px-3 py-1.5 text-red-300"
+              >
+                Delete room
+              </button>
+            )
+          ) : null}
         </div>
       </header>
 
@@ -262,21 +271,8 @@ function RoomView({
                 }`
               : room.winnerGuestId
                 ? `${room.players.find((p) => p.guestId === room.winnerGuestId)?.name ?? "A player"} wins.`
-                : "It's a draw."}{" "}
-            <span className="text-sm text-[#d7d1c4]">
-              This room closes in {remainingMin} min.
-            </span>
+                : "It's a draw."}
           </p>
-          {isPlayer ? (
-            <button
-              type="button"
-              disabled={closing}
-              onClick={onCloseSession}
-              className="rounded-md border border-[#3d4a44] px-4 py-2 text-sm hover:bg-[#1b2420] disabled:opacity-40"
-            >
-              {closing ? "Closing…" : "Close session"}
-            </button>
-          ) : null}
         </div>
       ) : null}
 

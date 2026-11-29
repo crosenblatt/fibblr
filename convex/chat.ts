@@ -13,7 +13,7 @@ export const listMessages = query({
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
-    if (!room || Date.now() > room.expiresAt) return [];
+    if (!room) return [];
     if (!room.players.some((p) => p.guestId === guestId)) return [];
 
     const rows = await ctx.db
@@ -40,7 +40,6 @@ export const sendMessage = mutation({
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
     if (!room) throw new Error("Room not found.");
-    if (Date.now() > room.expiresAt) throw new Error("This room has expired.");
     const player = room.players.find((p) => p.guestId === guestId);
     if (!player) throw new Error("Join the game to chat.");
 

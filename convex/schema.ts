@@ -38,7 +38,8 @@ export default defineSchema({
   rooms: defineTable({
     code: v.string(),
     createdAt: v.number(),
-    expiresAt: v.number(),
+    ownerId: v.optional(v.id("users")),
+    expiresAt: v.optional(v.number()),
     status: v.union(
       v.literal("lobby"),
       v.literal("active"),
@@ -55,8 +56,14 @@ export default defineSchema({
     lastMove: v.union(lastMoveValidator, v.null()),
     history: v.optional(v.array(historyEntryValidator)),
   })
-    .index("by_code", ["code"])
-    .index("by_expiresAt", ["expiresAt"]),
+    .index("by_code", ["code"]),
+  roomMembers: defineTable({
+    roomId: v.id("rooms"),
+    userId: v.id("users"),
+    joinedAt: v.number(),
+  })
+    .index("by_userId_and_joinedAt", ["userId", "joinedAt"])
+    .index("by_roomId_and_userId", ["roomId", "userId"]),
   messages: defineTable({
     code: v.string(),
     guestId: v.string(),
