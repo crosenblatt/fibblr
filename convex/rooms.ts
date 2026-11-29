@@ -17,6 +17,12 @@ import { placementValidator } from "./schema";
 import { requireUserId } from "./authHelpers";
 
 const MAX_ROOMS_PER_USER = 10;
+const FINISHED_ROOM_TTL_MS = 60 * 60 * 1000;
+const CLEANUP_BATCH_SIZE = 25;
+
+function asUserId(guestId: string): Id<"users"> {
+  return guestId as Id<"users">;
+}
 
 function toState(room: Doc<"rooms">): GameState {
   return {
@@ -26,6 +32,7 @@ function toState(room: Doc<"rooms">): GameState {
     players: room.players,
     turnGuestId: room.turnGuestId,
     consecutivePasses: room.consecutivePasses,
+    lastSwapGuestId: room.lastSwapGuestId ?? null,
     status: room.status,
     winnerGuestId: room.winnerGuestId,
     lastMove: room.lastMove,
@@ -40,6 +47,7 @@ function fromState(state: GameState) {
     players: state.players,
     turnGuestId: state.turnGuestId,
     consecutivePasses: state.consecutivePasses,
+    lastSwapGuestId: state.lastSwapGuestId,
     status: state.status,
     winnerGuestId: state.winnerGuestId,
     lastMove: state.lastMove,
@@ -59,6 +67,7 @@ function redact(room: Doc<"rooms">, guestId: string) {
     bagCount: room.bag.length,
     turnGuestId: room.turnGuestId,
     consecutivePasses: room.consecutivePasses,
+    lastSwapGuestId: room.lastSwapGuestId ?? null,
     winnerGuestId: room.winnerGuestId,
     lastMove: room.lastMove,
     history: room.history ?? [],
@@ -107,6 +116,62 @@ function gamePatch(room: Doc<"rooms">, state: GameState) {
   };
 }
 
+async function recordMatchResults(
+  ctx: MutationCtx,
+  room: Doc<"rooms">,
+  state: GameState,
+  finishedAt: number,
+) {
+  if (state.players.length < 2) return;
+  const endedBy = state.lastMove?.kind ?? "play";
+  for (const player of state.players) {
+    const opponent = state.players.find((p) => p.guestId !== player.guestId);
+    if (!opponent) continue;
+    const result =
+      state.winnerGuestId === null
+        ? ("draw" as const)
+        : state.winnerGuestId === player.guestId
+          ? ("win" as const)
+          : ("loss" as const);
+    await ctx.db.insert("matchResults", {
+      userId: asUserId(player.guestId),
+      opponentUserId: asUserId(opponent.guestId),
+      opponentName: opponent.name,
+      result,
+      yourScore: player.score,
+      opponentScore: opponent.score,
+      finishedAt,
+      endedBy,
+      roomCode: room.code,
+    });
+  }
+}
+
+async function persistGameState(
+  ctx: MutationCtx,
+  room: Doc<"rooms">,
+  state: GameState,
+) {
+  const base = gamePatch(room, state);
+  if (state.status === "finished" && room.status !== "finished") {
+    const finishedAt = Date.now();
+    const expiresAt = finishedAt + FINISHED_ROOM_TTL_MS;
+    await recordMatchResults(ctx, room, state, finishedAt);
+    await ctx.db.patch(room._id, {
+      ...base,
+      finishedAt,
+      expiresAt,
+    });
+    await ctx.scheduler.runAfter(
+      FINISHED_ROOM_TTL_MS,
+      internal.rooms.deleteFinishedRoom,
+      { roomId: room._id },
+    );
+    return;
+  }
+  await ctx.db.patch(room._id, base);
+}
+
 async function assertRoomCapacity(ctx: MutationCtx, userId: Id<"users">) {
   const memberships = await ctx.db
     .query("roomMembers")
@@ -138,7 +203,9 @@ export const listMine = query({
           status: room.status,
           createdAt: room.createdAt,
           joinedAt: membership.joinedAt,
-          lastActivityAt: lastHistoryEntry?.at ?? room.createdAt,
+          lastActivityAt:
+            room.finishedAt ?? lastHistoryEntry?.at ?? room.createdAt,
+          expiresAt: room.expiresAt ?? null,
           isOwner: ownerId === userId,
           players: room.players.map((player) => player.name),
         };
@@ -182,6 +249,7 @@ export const createRoom = mutation({
       players: [{ guestId, name, score: 0, rack: [] }],
       turnGuestId: guestId,
       consecutivePasses: 0,
+      lastSwapGuestId: null,
       winnerGuestId: null,
       lastMove: null,
     });
@@ -267,7 +335,7 @@ export const submitMove = mutation({
     if (!room) throw new Error("Room not found.");
     const result = playMove(toState(room), guestId, args.placements);
     if (!result.ok) throw new Error(result.error);
-    await ctx.db.patch(room._id, gamePatch(room, result.state));
+    await persistGameState(ctx, room, result.state);
     return { score: result.score };
   },
 });
@@ -283,7 +351,7 @@ export const pass = mutation({
     if (!room) throw new Error("Room not found.");
     const result = passMove(toState(room), guestId);
     if (!result.ok) throw new Error(result.error);
-    await ctx.db.patch(room._id, gamePatch(room, result.state));
+    await persistGameState(ctx, room, result.state);
   },
 });
 
@@ -301,7 +369,7 @@ export const swapTiles = mutation({
     if (!room) throw new Error("Room not found.");
     const result = swapMove(toState(room), guestId, args.digits);
     if (!result.ok) throw new Error(result.error);
-    await ctx.db.patch(room._id, gamePatch(room, result.state));
+    await persistGameState(ctx, room, result.state);
   },
 });
 
@@ -316,7 +384,7 @@ export const forfeit = mutation({
     if (!room) throw new Error("Room not found.");
     const result = forfeitMove(toState(room), guestId);
     if (!result.ok) throw new Error(result.error);
-    await ctx.db.patch(room._id, gamePatch(room, result.state));
+    await persistGameState(ctx, room, result.state);
   },
 });
 
@@ -349,6 +417,39 @@ export const deleteMessagesBatch = internalMutation({
     }
     if (messages.length === 100) {
       await ctx.scheduler.runAfter(0, internal.rooms.deleteMessagesBatch, args);
+    }
+    return null;
+  },
+});
+
+export const deleteFinishedRoom = internalMutation({
+  args: { roomId: v.id("rooms") },
+  handler: async (ctx, args): Promise<null> => {
+    const room = await ctx.db.get("rooms", args.roomId);
+    if (!room) return null;
+    if (room.status !== "finished") return null;
+    const expiresAt = room.expiresAt ?? (room.finishedAt ?? 0) + FINISHED_ROOM_TTL_MS;
+    if (expiresAt > Date.now()) return null;
+    await deleteRoomAndScheduleCleanup(ctx, room);
+    return null;
+  },
+});
+
+export const cleanupFinishedRooms = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<null> => {
+    const now = Date.now();
+    const rooms = await ctx.db
+      .query("rooms")
+      .withIndex("by_status_and_expiresAt", (q) =>
+        q.eq("status", "finished").lt("expiresAt", now),
+      )
+      .take(CLEANUP_BATCH_SIZE);
+    for (const room of rooms) {
+      await deleteRoomAndScheduleCleanup(ctx, room);
+    }
+    if (rooms.length === CLEANUP_BATCH_SIZE) {
+      await ctx.scheduler.runAfter(0, internal.rooms.cleanupFinishedRooms, {});
     }
     return null;
   },

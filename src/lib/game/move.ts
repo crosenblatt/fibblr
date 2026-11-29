@@ -14,6 +14,8 @@ import {
   BINGO_BONUS,
   BLANK,
   CENTER,
+  CONSECUTIVE_NON_SCORING_LIMIT,
+  MIN_BAG_TILES_TO_SWAP,
   RACK_SIZE,
   type EngineResult,
   type GameState,
@@ -121,12 +123,18 @@ function isAdjacentToExisting(
   return false;
 }
 
-function scoreLine(cells: Cell[], newKeys: Set<string>): number {
+function scoreLine(
+  cells: Cell[],
+  newKeys: Set<string>,
+  blanks: boolean[],
+): number {
   let sum = 0;
   let wordMult = 1;
   for (const cell of cells) {
     const key = `${cell.row},${cell.col}`;
-    let value = cell.digit;
+    const isBlank = blanks[idx(cell.row, cell.col)] === true;
+    // Official Yushino: jokers / blanks score 0.
+    let value = isBlank ? 0 : cell.digit;
     // Premiums apply only for tiles placed on this turn (first use of the square).
     if (newKeys.has(key)) {
       const premium = premiumAt(cell.row, cell.col);
@@ -140,7 +148,11 @@ function scoreLine(cells: Cell[], newKeys: Set<string>): number {
   return sum * wordMult;
 }
 
-function collectLines(board: (number | null)[], placements: Placement[]): Line[] {
+function collectLines(
+  board: (number | null)[],
+  placements: Placement[],
+  blanks: boolean[],
+): Line[] {
   const newKeys = new Set(placements.map((p) => `${p.row},${p.col}`));
   const lines = new Map<string, Line>();
   for (const p of placements) {
@@ -150,7 +162,7 @@ function collectLines(board: (number | null)[], placements: Placement[]): Line[]
       if (cells.length === 0) continue;
       const k = lineKey(cells);
       if (lines.has(k)) continue;
-      lines.set(k, { cells, score: scoreLine(cells, newKeys) });
+      lines.set(k, { cells, score: scoreLine(cells, newKeys, blanks) });
     }
   }
   return [...lines.values()];
@@ -188,31 +200,61 @@ function requireTurn(state: GameState, guestId: string): EngineResult<{ player: 
   return { ok: true, player };
 }
 
+function resolveWinner(
+  before: PlayerState[],
+  after: PlayerState[],
+): string | null {
+  const [a, b] = after;
+  if (!a) return null;
+  if (!b) return a.guestId;
+  if (a.score > b.score) return a.guestId;
+  if (b.score > a.score) return b.guestId;
+
+  const beforeA = before.find((p) => p.guestId === a.guestId)?.score ?? a.score;
+  const beforeB = before.find((p) => p.guestId === b.guestId)?.score ?? b.score;
+  if (beforeA > beforeB) return a.guestId;
+  if (beforeB > beforeA) return b.guestId;
+
+  // Still tied: Player 2 wins (the player who did not make the first move).
+  return before[1]?.guestId ?? b.guestId;
+}
+
 function finishIfNeeded(
   state: GameState,
   player: PlayerState,
 ): GameState {
   const emptied = player.rack.length === 0 && state.bag.length === 0;
-  const passedOut = state.consecutivePasses >= 2;
+  const passedOut = state.consecutivePasses >= CONSECUTIVE_NON_SCORING_LIMIT;
   if (!emptied && !passedOut) return state;
-  const players = state.players.map((p) => ({
-    ...p,
-    score: p.score - rackSum(p.rack),
-  }));
-  const [a, b] = players;
-  let winnerGuestId: string | null = null;
-  if (a && b) {
-    if (a.score > b.score) winnerGuestId = a.guestId;
-    else if (b.score > a.score) winnerGuestId = b.guestId;
-  } else if (a) {
-    winnerGuestId = a.guestId;
+
+  const before = state.players.map((p) => ({ ...p, rack: p.rack.slice() }));
+  let players: PlayerState[];
+
+  if (emptied) {
+    const leftover = otherPlayer(state, player.guestId);
+    const leftoverSum = leftover ? rackSum(leftover.rack) : 0;
+    players = state.players.map((p) => {
+      if (p.guestId === player.guestId) {
+        return { ...p, score: p.score + leftoverSum };
+      }
+      if (leftover && p.guestId === leftover.guestId) {
+        return { ...p, score: p.score - leftoverSum };
+      }
+      return p;
+    });
+  } else {
+    players = state.players.map((p) => ({
+      ...p,
+      score: p.score - rackSum(p.rack),
+    }));
   }
+
   return {
     ...state,
     players,
     status: "finished",
     turnGuestId: null,
-    winnerGuestId,
+    winnerGuestId: resolveWinner(before, players),
   };
 }
 
@@ -241,9 +283,6 @@ export function previewPlay(
   if (firstMove && !coversCenter(placements)) {
     return { ok: false, error: "The first play must cover the center star." };
   }
-  if (firstMove && placements.length < 3) {
-    return { ok: false, error: "The first play must be at least 3 tiles." };
-  }
   if (!firstMove && !isAdjacentToExisting(board, placements)) {
     return { ok: false, error: "New tiles must connect to the existing board." };
   }
@@ -258,7 +297,15 @@ export function previewPlay(
     return { ok: false, error: "Tiles must form one contiguous line." };
   }
 
-  const lines = collectLines(applied.board, placements);
+  const nextBlanks = (blanks.length === applied.board.length
+    ? blanks
+    : emptyBlanks()
+  ).slice();
+  for (const p of placements) {
+    nextBlanks[idx(p.row, p.col)] = Boolean(p.blank);
+  }
+
+  const lines = collectLines(applied.board, placements, nextBlanks);
   for (const line of lines) {
     const digits = line.cells.map((c) => c.digit);
     if (digits.length >= 2 && !isValidSequence(digits)) {
@@ -279,14 +326,6 @@ export function previewPlay(
     }
   }
   if (placements.length === RACK_SIZE) score += BINGO_BONUS;
-
-  const nextBlanks = (blanks.length === applied.board.length
-    ? blanks
-    : emptyBlanks()
-  ).slice();
-  for (const p of placements) {
-    nextBlanks[idx(p.row, p.col)] = Boolean(p.blank);
-  }
 
   return { ok: true, score, lines, board: applied.board, blanks: nextBlanks };
 }
@@ -331,6 +370,8 @@ export function playMove(
     players,
     turnGuestId: advanceTurn(state, guestId),
     consecutivePasses: 0,
+    lastSwapGuestId:
+      state.lastSwapGuestId === guestId ? null : state.lastSwapGuestId,
     lastMove,
   };
   const me = next.players.find((p) => p.guestId === guestId)!;
@@ -354,6 +395,8 @@ export function passMove(
     ...state,
     turnGuestId: advanceTurn(state, guestId),
     consecutivePasses: state.consecutivePasses + 1,
+    lastSwapGuestId:
+      state.lastSwapGuestId === guestId ? null : state.lastSwapGuestId,
     lastMove,
   };
   next = finishIfNeeded(next, turn.player);
@@ -399,6 +442,18 @@ export function swapMove(
   if (digits.length === 0) {
     return { ok: false, error: "Select at least one tile to swap." };
   }
+  if (state.lastSwapGuestId === guestId) {
+    return {
+      ok: false,
+      error: "You cannot swap on two consecutive turns. Play or pass instead.",
+    };
+  }
+  if (state.bag.length < MIN_BAG_TILES_TO_SWAP) {
+    return {
+      ok: false,
+      error: "You cannot swap when 7 or fewer tiles remain in the bag.",
+    };
+  }
   if (state.bag.length < digits.length) {
     return { ok: false, error: "Not enough tiles in the bag to swap." };
   }
@@ -425,10 +480,11 @@ export function swapMove(
     bag,
     players,
     turnGuestId: advanceTurn(state, guestId),
-    consecutivePasses: 0,
+    consecutivePasses: state.consecutivePasses + 1,
+    lastSwapGuestId: guestId,
     lastMove,
   };
-  return { ok: true, state: next };
+  return { ok: true, state: finishIfNeeded(next, turn.player) };
 }
 
 export function startGame(
@@ -448,6 +504,7 @@ export function startGame(
     players: dealt,
     turnGuestId: dealt[0]?.guestId ?? null,
     consecutivePasses: 0,
+    lastSwapGuestId: null,
     status: "active",
     winnerGuestId: null,
     lastMove: null,

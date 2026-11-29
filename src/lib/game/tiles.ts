@@ -1,4 +1,4 @@
-import { BAG_PER_DIGIT, BLANK, BLANK_COUNT, RACK_SIZE } from "./types";
+import { BAG_COUNTS, BLANK, BLANK_COUNT, RACK_SIZE } from "./types";
 
 export type Rng = () => number;
 
@@ -16,7 +16,8 @@ export function shuffle<T>(items: T[], rng: Rng = Math.random): T[] {
 export function createBag(rng: Rng = Math.random): number[] {
   const bag: number[] = [];
   for (let digit = 0; digit <= 9; digit++) {
-    for (let i = 0; i < BAG_PER_DIGIT; i++) {
+    const count = BAG_COUNTS[digit] ?? 0;
+    for (let i = 0; i < count; i++) {
       bag.push(digit);
     }
   }
