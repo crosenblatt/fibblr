@@ -6,16 +6,14 @@ import { api } from "../../convex/_generated/api";
 
 export function GameChat({
   code,
-  guestId,
   enabled,
 }: {
   code: string;
-  guestId: string;
   enabled: boolean;
 }) {
   const messages = useQuery(
     api.chat.listMessages,
-    enabled ? { code, guestId } : "skip",
+    enabled ? { code } : "skip",
   );
   const sendMessage = useMutation(api.chat.sendMessage);
   const [text, setText] = useState("");
@@ -34,7 +32,7 @@ export function GameChat({
     setError(null);
     setText("");
     try {
-      await sendMessage({ code, guestId, text: next });
+      await sendMessage({ code, text: next });
     } catch (err) {
       setText(next);
       setError(err instanceof Error ? err.message : "Could not send.");

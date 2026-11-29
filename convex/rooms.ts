@@ -15,6 +15,7 @@ import {
   type LastMove,
 } from "../src/lib/game";
 import { placementValidator } from "./schema";
+import { requireUserId } from "./authHelpers";
 
 function toState(room: Doc<"rooms">): GameState {
   return {
@@ -46,6 +47,7 @@ function fromState(state: GameState) {
 
 function redact(room: Doc<"rooms">, guestId: string) {
   return {
+    viewerId: guestId,
     code: room.code,
     createdAt: room.createdAt,
     expiresAt: room.expiresAt,
@@ -104,23 +106,25 @@ function gamePatch(room: Doc<"rooms">, state: GameState) {
 }
 
 export const getRoom = query({
-  args: { code: v.string(), guestId: v.string() },
+  args: { code: v.string() },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const room = await ctx.db
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
     if (!room) return null;
     if (Date.now() > room.expiresAt) {
-      return { ...redact(room, args.guestId), status: "expired" as const };
+      return { ...redact(room, guestId), status: "expired" as const };
     }
-    return redact(room, args.guestId);
+    return redact(room, guestId);
   },
 });
 
 export const createRoom = mutation({
-  args: { guestId: v.string(), name: v.string() },
+  args: { name: v.string() },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const name = trimName(args.name);
     const now = Date.now();
     const code = crypto.randomUUID();
@@ -132,8 +136,8 @@ export const createRoom = mutation({
       board: emptyBoard(),
       blanks: emptyBlanks(),
       bag: [],
-      players: [{ guestId: args.guestId, name, score: 0, rack: [] }],
-      turnGuestId: args.guestId,
+      players: [{ guestId, name, score: 0, rack: [] }],
+      turnGuestId: guestId,
       consecutivePasses: 0,
       winnerGuestId: null,
       lastMove: null,
@@ -143,8 +147,9 @@ export const createRoom = mutation({
 });
 
 export const joinRoom = mutation({
-  args: { code: v.string(), guestId: v.string(), name: v.string() },
+  args: { code: v.string(), name: v.string() },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const name = trimName(args.name);
     const room = await ctx.db
       .query("rooms")
@@ -154,11 +159,11 @@ export const joinRoom = mutation({
     if (Date.now() > room.expiresAt) throw new Error("This room has expired.");
     if (room.status === "finished") throw new Error("This game is over.");
 
-    const existing = room.players.find((p) => p.guestId === args.guestId);
+    const existing = room.players.find((p) => p.guestId === guestId);
     if (existing) {
       await ctx.db.patch(room._id, {
         players: room.players.map((p) =>
-          p.guestId === args.guestId ? { ...p, name } : p,
+          p.guestId === guestId ? { ...p, name } : p,
         ),
       });
       return { ok: true as const };
@@ -172,7 +177,7 @@ export const joinRoom = mutation({
 
     const players = [
       ...room.players,
-      { guestId: args.guestId, name, score: 0, rack: [] },
+      { guestId, name, score: 0, rack: [] },
     ];
     const started = startGame(players);
     await ctx.db.patch(room._id, fromState(started));
@@ -183,17 +188,17 @@ export const joinRoom = mutation({
 export const submitMove = mutation({
   args: {
     code: v.string(),
-    guestId: v.string(),
     placements: v.array(placementValidator),
   },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const room = await ctx.db
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
     if (!room) throw new Error("Room not found.");
     if (Date.now() > room.expiresAt) throw new Error("This room has expired.");
-    const result = playMove(toState(room), args.guestId, args.placements);
+    const result = playMove(toState(room), guestId, args.placements);
     if (!result.ok) throw new Error(result.error);
     await ctx.db.patch(room._id, gamePatch(room, result.state));
     return { score: result.score };
@@ -201,15 +206,16 @@ export const submitMove = mutation({
 });
 
 export const pass = mutation({
-  args: { code: v.string(), guestId: v.string() },
+  args: { code: v.string() },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const room = await ctx.db
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
     if (!room) throw new Error("Room not found.");
     if (Date.now() > room.expiresAt) throw new Error("This room has expired.");
-    const result = passMove(toState(room), args.guestId);
+    const result = passMove(toState(room), guestId);
     if (!result.ok) throw new Error(result.error);
     await ctx.db.patch(room._id, gamePatch(room, result.state));
   },
@@ -218,46 +224,48 @@ export const pass = mutation({
 export const swapTiles = mutation({
   args: {
     code: v.string(),
-    guestId: v.string(),
     digits: v.array(v.number()),
   },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const room = await ctx.db
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
     if (!room) throw new Error("Room not found.");
     if (Date.now() > room.expiresAt) throw new Error("This room has expired.");
-    const result = swapMove(toState(room), args.guestId, args.digits);
+    const result = swapMove(toState(room), guestId, args.digits);
     if (!result.ok) throw new Error(result.error);
     await ctx.db.patch(room._id, gamePatch(room, result.state));
   },
 });
 
 export const forfeit = mutation({
-  args: { code: v.string(), guestId: v.string() },
+  args: { code: v.string() },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const room = await ctx.db
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
     if (!room) throw new Error("Room not found.");
     if (Date.now() > room.expiresAt) throw new Error("This room has expired.");
-    const result = forfeitMove(toState(room), args.guestId);
+    const result = forfeitMove(toState(room), guestId);
     if (!result.ok) throw new Error(result.error);
     await ctx.db.patch(room._id, gamePatch(room, result.state));
   },
 });
 
 export const closeRoom = mutation({
-  args: { code: v.string(), guestId: v.string() },
+  args: { code: v.string() },
   handler: async (ctx, args) => {
+    const guestId = await requireUserId(ctx);
     const room = await ctx.db
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
     if (!room) return;
-    if (!room.players.some((p) => p.guestId === args.guestId)) {
+    if (!room.players.some((p) => p.guestId === guestId)) {
       throw new Error("You are not in this game.");
     }
     if (room.status !== "finished") {

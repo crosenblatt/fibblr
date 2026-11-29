@@ -28,6 +28,13 @@ export const historyEntryValidator = lastMoveValidator.extend({
 });
 
 export default defineSchema({
+  users: defineTable({
+    name: v.string(),
+    email: v.optional(v.string()),
+    picture: v.optional(v.string()),
+    createdAt: v.number(),
+    lastSignInAt: v.number(),
+  }),
   rooms: defineTable({
     code: v.string(),
     createdAt: v.number(),
