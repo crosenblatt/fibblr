@@ -13,6 +13,40 @@ Browser game: Scrabble board, digit tiles 0–9, Fibonacci-mod-10 words. Two pla
 
 `npm test` runs the rules engine.
 
+## Mobile (Expo)
+
+The Expo app in `apps/mobile` uses the same Convex deployment, users, and
+persistent rooms as the web app.
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env.local
+# Set EXPO_PUBLIC_CONVEX_URL to the target Convex deployment.
+npm install
+npm run mobile
+```
+
+Useful commands:
+
+```bash
+npm run mobile:ios
+npm run mobile:android
+npm run mobile:typecheck
+```
+
+Google sign-in returns through `https://fibblr.vercel.app/auth/mobile`, which
+bridges the OAuth response into the native `fibblr://auth/mobile` scheme.
+Testing that flow requires an Expo development build; Expo Go does not own the
+Fibblr scheme.
+
+The native identifiers are:
+
+- iOS: `com.crosenblatt.fibblr`
+- Android: `com.crosenblatt.fibblr`
+
+Before store distribution, run `eas build:configure` from `apps/mobile`, add
+the resulting EAS project ID, and publish the Apple associated-domain and
+Android asset-links files after signing credentials are created.
+
 ## Google OAuth
 
 Create a **Web application** OAuth client in the

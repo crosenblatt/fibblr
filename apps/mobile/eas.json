@@ -1,0 +1,33 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://striped-lynx-227.convex.cloud",
+        "EXPO_PUBLIC_AUTH_REDIRECT_URL": "https://fibblr.vercel.app/auth/mobile"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://clever-turtle-252.convex.cloud",
+        "EXPO_PUBLIC_AUTH_REDIRECT_URL": "https://fibblr.vercel.app/auth/mobile"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://clever-turtle-252.convex.cloud",
+        "EXPO_PUBLIC_AUTH_REDIRECT_URL": "https://fibblr.vercel.app/auth/mobile"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
