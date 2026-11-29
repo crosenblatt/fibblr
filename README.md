@@ -1,6 +1,6 @@
 # Fibblr
 
-Browser game: Scrabble board, digit tiles 0–9, Fibonacci-mod-10 words. Two players, live rooms, 3-hour expiry.
+Browser game: Scrabble board, digit tiles 0–9, Fibonacci-mod-10 words. Two players with persistent, live rooms.
 
 ## Local
 
