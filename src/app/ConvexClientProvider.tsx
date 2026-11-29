@@ -1,7 +1,10 @@
 "use client";
 
-import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { ConvexReactClient } from "convex/react";
 import { type ReactNode, useMemo } from "react";
+import { api } from "../../convex/_generated/api";
+import { AuthBoundary } from "@/components/AuthBoundary";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
 
@@ -25,5 +28,16 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  return <ConvexProvider client={client}>{children}</ConvexProvider>;
+  return (
+    <ConvexAuthProvider
+      client={client}
+      api={{
+        refreshSession: api.auth.refreshSession,
+        signOut: api.auth.signOut,
+        isAuthenticated: api.auth.isAuthenticated,
+      }}
+    >
+      <AuthBoundary>{children}</AuthBoundary>
+    </ConvexAuthProvider>
+  );
 }

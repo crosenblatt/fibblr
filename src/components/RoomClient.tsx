@@ -9,7 +9,7 @@ import { Board } from "@/components/Board";
 import { Rack } from "@/components/Rack";
 import { GameChat } from "@/components/GameChat";
 import { ScoreHistory } from "@/components/ScoreHistory";
-import { getGuestId, getSavedName, saveName } from "@/lib/guest";
+import { getSavedName, saveName } from "@/lib/guest";
 import { idx, isBlankTile, previewPlay, shuffle, sortRackTiles, type Placement } from "@/lib/game";
 import type { TileDrag } from "@/lib/drag";
 
@@ -17,10 +17,6 @@ type Pending = Placement & { rackIndex: number };
 
 function emptySubscribe() {
   return () => {};
-}
-
-function useGuestId() {
-  return useSyncExternalStore(emptySubscribe, getGuestId, () => null);
 }
 
 function useSavedName() {
@@ -37,27 +33,23 @@ function useNow() {
 }
 
 export function RoomClient({ code }: { code: string }) {
-  const guestId = useGuestId();
+  const currentUser = useQuery(api.users.current);
   const savedName = useSavedName();
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const displayName = name ?? savedName;
+  const displayName = name ?? (savedName || currentUser?.name || "");
 
   const joinRoom = useMutation(api.rooms.joinRoom);
 
-  const room = useQuery(
-    api.rooms.getRoom,
-    guestId ? { code, guestId } : "skip",
-  );
+  const room = useQuery(api.rooms.getRoom, { code });
 
   async function onJoin(event: React.FormEvent) {
     event.preventDefault();
-    if (!guestId) return;
     setError(null);
     try {
       saveName(displayName);
-      await joinRoom({ code, guestId, name: displayName });
+      await joinRoom({ code, name: displayName });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not join.");
     }
@@ -69,7 +61,7 @@ export function RoomClient({ code }: { code: string }) {
     window.setTimeout(() => setCopied(false), 1500);
   }
 
-  if (guestId === null || room === undefined) {
+  if (room === undefined) {
     return (
       <main className="flex flex-1 items-center justify-center p-8">
         Loading room…
@@ -104,7 +96,7 @@ export function RoomClient({ code }: { code: string }) {
   return (
     <RoomView
       code={code}
-      guestId={guestId}
+      guestId={room.viewerId}
       room={room}
       displayName={displayName}
       setName={setName}
@@ -175,7 +167,7 @@ function RoomView({
     setClosing(true);
     setError(null);
     try {
-      await closeRoom({ code, guestId });
+      await closeRoom({ code });
       router.push("/");
     } catch (err) {
       setClosing(false);
@@ -318,7 +310,7 @@ function RoomView({
         </div>
         <aside className="flex flex-col gap-3">
           <ScoreHistory history={room.history ?? []} guestId={guestId} />
-          <GameChat code={code} guestId={guestId} enabled={isPlayer} />
+          <GameChat code={code} enabled={isPlayer} />
         </aside>
       </div>
     </main>
@@ -560,7 +552,6 @@ function PlayArea({
     try {
       await submitMove({
         code,
-        guestId,
         placements: pending.map(({ row, col, digit, blank }) => ({
           row,
           col,
@@ -576,7 +567,7 @@ function PlayArea({
   async function onPass() {
     setError(null);
     try {
-      await pass({ code, guestId });
+      await pass({ code });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not pass.");
     }
@@ -585,7 +576,7 @@ function PlayArea({
   async function onForfeit() {
     setError(null);
     try {
-      await forfeit({ code, guestId });
+      await forfeit({ code });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not forfeit.");
       setConfirmForfeit(false);
@@ -597,7 +588,7 @@ function PlayArea({
     const digits = [...swapSelected].map((i) => you.rack[i]!);
     setError(null);
     try {
-      await swapTiles({ code, guestId, digits });
+      await swapTiles({ code, digits });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not swap.");
     }

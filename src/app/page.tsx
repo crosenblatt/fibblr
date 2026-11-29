@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { getGuestId, getSavedName, saveName } from "@/lib/guest";
+import { getSavedName, saveName } from "@/lib/guest";
 
 function useSavedName() {
   return useSyncExternalStore(
@@ -21,11 +21,12 @@ export default function HomePage() {
 function HomeClient() {
   const router = useRouter();
   const createRoom = useMutation(api.rooms.createRoom);
+  const currentUser = useQuery(api.users.current);
   const savedName = useSavedName();
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const displayName = name ?? savedName;
+  const displayName = name ?? (savedName || currentUser?.name || "");
 
   async function onCreate(event: React.FormEvent) {
     event.preventDefault();
@@ -33,7 +34,7 @@ function HomeClient() {
     setPending(true);
     try {
       saveName(displayName);
-      const { code } = await createRoom({ guestId: getGuestId(), name: displayName });
+      const { code } = await createRoom({ name: displayName });
       router.push(`/room/${code}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create a room.");

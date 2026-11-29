@@ -6,13 +6,35 @@ Browser game: Scrabble board, digit tiles 0–9, Fibonacci-mod-10 words. Two pla
 
 1. Install Node 20+ and clone this repo.
 2. `npm install`
-3. `npx convex login` then `npx convex dev` (writes `NEXT_PUBLIC_CONVEX_URL` to `.env.local`).
-4. In another terminal, `npm run dev` (or `npm run dev:all` to run Convex and Next together).
-5. Open two browsers, create a room, share `/room/<guid>`.
+3. Configure Google OAuth as described below.
+4. `npx convex login` then `npx convex dev` (writes `NEXT_PUBLIC_CONVEX_URL` to `.env.local`).
+5. In another terminal, `npm run dev` (or `npm run dev:all` to run Convex and Next together).
+6. Open two browsers, sign in with different Google accounts, create a room, and share `/room/<guid>`.
 
 `npm test` runs the rules engine.
 
-Local Convex in this checkout is currently **anonymous** (`http://127.0.0.1:3210`). Cloud hosting needs a Convex account and a Vercel project.
+## Google OAuth
+
+Create a **Web application** OAuth client in the
+[Google Auth Platform](https://console.cloud.google.com/auth/clients).
+
+For local development, configure:
+
+- Authorized JavaScript origin: `http://localhost:3000`
+- Authorized redirect URI:
+  `https://striped-lynx-227.convex.site/oauth/google/callback`
+
+Set the client credentials on the Convex **development** deployment:
+
+```bash
+npx convex env set AUTH_GOOGLE_CLIENT_ID <client-id>
+npx convex env set AUTH_GOOGLE_CLIENT_SECRET <client-secret>
+```
+
+Google credentials belong in Convex environment variables, not `.env.local`
+or Vercel. For production, add the production deployment's
+`https://<deployment>.convex.site/oauth/google/callback` URI to the same
+Google client and set both variables on the Convex production deployment.
 
 ## Cloud (Convex + Vercel Hobby)
 
@@ -61,6 +83,9 @@ In the Vercel project: **Settings → Environment Variables**
 | --- | --- | --- |
 | `CONVEX_DEPLOY_KEY` | Production deploy key from Convex | Production only |
 | `NEXT_PUBLIC_CONVEX_URL` | Production `https://….convex.cloud` URL | Production (optional if the build command injects it) |
+
+Set `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` in the
+**Convex production deployment**, not in Vercel.
 
 [vercel.json](vercel.json) already sets the build command to:
 
