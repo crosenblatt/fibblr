@@ -33,24 +33,26 @@ type Props = {
   board: (number | null)[];
   blanks: boolean[];
   pending: PendingCell[];
+  selectedPending: { row: number; col: number } | null;
   lastPlacements: { row: number; col: number }[];
   canPlace: boolean;
   canDrop: boolean;
   onPlace: (row: number, col: number) => void;
   onDropTile: (row: number, col: number, payload: TileDrag) => void;
-  onRemovePending: (row: number, col: number) => void;
+  onPendingClick: (row: number, col: number) => void;
 };
 
 export function Board({
   board,
   blanks,
   pending,
+  selectedPending,
   lastPlacements,
   canPlace,
   canDrop,
   onPlace,
   onDropTile,
-  onRemovePending,
+  onPendingClick,
 }: Props) {
   const pendingAt = new Map(
     pending.map((p) => [`${p.row},${p.col}`, p] as const),
@@ -105,7 +107,7 @@ export function Board({
                 dragged.current = false;
                 return;
               }
-              if (ghost !== undefined) onRemovePending(row, col);
+              if (ghost !== undefined) onPendingClick(row, col);
               else if (committed === null && canPlace) onPlace(row, col);
             }}
             onDragStart={(event) => {
@@ -147,9 +149,17 @@ export function Board({
               onDropTile(row, col, payload);
             }}
             className={`relative flex h-[min(6vw,2.15rem)] w-[min(6vw,2.15rem)] cursor-pointer items-center justify-center text-[10px] font-semibold sm:text-xs ${premiumClass[visualPremium]} ${
-              ghost !== undefined ? "ring-2 ring-[#1b2420] ring-inset" : ""
+              ghost !== undefined
+                ? selectedPending?.row === row && selectedPending?.col === col
+                  ? "ring-2 ring-[#c8b48a] ring-inset"
+                  : "ring-2 ring-[#1b2420] ring-inset"
+                : ""
             } ${isDropTarget ? "drop-target-cell" : ""}`}
-            aria-label={`Row ${row + 1} column ${col + 1}${isLast ? ", last play" : ""}`}
+            aria-label={`Row ${row + 1} column ${col + 1}${isLast ? ", last play" : ""}${
+              selectedPending?.row === row && selectedPending?.col === col
+                ? ", selected"
+                : ""
+            }`}
           >
             {digit !== null && digit !== undefined ? (
               <TileFace digit={digit} blank={isBlank} lastPlay={isLast && ghost === undefined} />

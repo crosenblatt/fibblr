@@ -207,6 +207,13 @@ export const listMine = query({
             room.finishedAt ?? lastHistoryEntry?.at ?? room.createdAt,
           expiresAt: room.expiresAt ?? null,
           isOwner: ownerId === userId,
+          yourTurn:
+            room.status === "active" && room.turnGuestId === userId,
+          turnPlayerName:
+            room.status === "active" && room.turnGuestId
+              ? (room.players.find((player) => player.guestId === room.turnGuestId)
+                  ?.name ?? null)
+              : null,
           players: room.players.map((player) => player.name),
         };
       }),
