@@ -1,8 +1,9 @@
-import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { requireUserId } from "./authHelpers";
 
 const FEED_LIMIT = 20;
+/** Safety cap while totaling career record for a single user. */
+const SUMMARY_SCAN_LIMIT = 5000;
 
 export const listMine = query({
   args: {},
@@ -12,7 +13,7 @@ export const listMine = query({
       .query("matchResults")
       .withIndex("by_userId_and_finishedAt", (q) => q.eq("userId", userId))
       .order("desc")
-      .take(FEED_LIMIT);
+      .take(SUMMARY_SCAN_LIMIT);
 
     let wins = 0;
     let losses = 0;
@@ -23,9 +24,10 @@ export const listMine = query({
       else draws += 1;
     }
 
+    const feed = rows.slice(0, FEED_LIMIT);
     return {
       summary: { wins, losses, draws, total: rows.length },
-      entries: rows.map((row) => ({
+      entries: feed.map((row) => ({
         id: row._id,
         opponentName: row.opponentName,
         result: row.result,

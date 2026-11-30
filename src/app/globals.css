@@ -85,6 +85,13 @@ button {
 }
 
 .match-feed-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
   mask-image: linear-gradient(
     to bottom,
     transparent,
@@ -92,35 +99,16 @@ button {
     #000 88%,
     transparent
   );
+  scrollbar-width: none;
 }
 
-.match-feed-track {
-  animation: match-feed-scroll 28s linear infinite;
-}
-
-.match-feed-mask:hover .match-feed-track {
-  animation-play-state: paused;
-}
-
-@keyframes match-feed-scroll {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
+.match-feed-mask::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .match-feed-track {
-    animation: none;
-    position: static;
-    max-height: 14rem;
-    overflow-y: auto;
-  }
-
   .match-feed-mask {
+    -webkit-mask-image: none;
     mask-image: none;
-    height: auto;
   }
 }

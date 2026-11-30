@@ -140,8 +140,10 @@ function RoomView({
   const isPlayer = Boolean(you);
   const router = useRouter();
   const deleteRoom = useMutation(api.rooms.deleteRoom);
+  const rematch = useMutation(api.rooms.rematch);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [rematching, setRematching] = useState(false);
 
   async function onDeleteRoom() {
     setDeleting(true);
@@ -152,6 +154,18 @@ function RoomView({
     } catch (err) {
       setDeleting(false);
       setError(err instanceof Error ? err.message : "Could not delete the room.");
+    }
+  }
+
+  async function onRematch() {
+    setRematching(true);
+    setError(null);
+    try {
+      await rematch({ code });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start a rematch.");
+    } finally {
+      setRematching(false);
     }
   }
 
@@ -288,6 +302,16 @@ function RoomView({
                 ? `${room.players.find((p) => p.guestId === room.winnerGuestId)?.name ?? "A player"} wins.`
                 : "It's a draw."}
           </p>
+          {isPlayer ? (
+            <button
+              type="button"
+              disabled={rematching}
+              onClick={() => void onRematch()}
+              className="shrink-0 rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] hover:bg-[#dcc59a] disabled:opacity-60"
+            >
+              {rematching ? "Starting…" : "Rematch"}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -653,11 +677,21 @@ function PlayArea({
   }
 
   async function onSwap() {
-    if (!you) return;
-    const digits = [...swapSelected].map((i) => you.rack[i]!);
+    if (!you || swapSelected.size === 0) return;
+    const digits = [...swapSelected].map((i) => {
+      const digit = you.rack[i];
+      if (digit === undefined) {
+        throw new Error("Selected tile is no longer on your rack.");
+      }
+      return digit;
+    });
     setError(null);
     try {
       await swapTiles({ code, digits });
+      setSwapMode(false);
+      setSwapSelected(new Set());
+      setSelectedRack(null);
+      setSelectedPending(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not swap.");
     }
@@ -703,20 +737,34 @@ function PlayArea({
 
       {isPlayer && room.status === "active" ? (
         <div className="flex flex-col items-center gap-4">
+          {swapMode ? (
+            <p className="rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm text-[#c8b48a]">
+              Swap mode: click one or more rack tiles to select them, then
+              confirm to discard and draw replacements. This uses your turn.
+            </p>
+          ) : null}
           <div className="flex items-center gap-2">
             <Rack
               tiles={rackTiles}
-              selected={swapMode ? swapSelected : selectedRack !== null ? new Set([selectedRack]) : new Set()}
+              selected={
+                swapMode
+                  ? swapSelected
+                  : selectedRack !== null
+                    ? new Set([selectedRack])
+                    : new Set()
+              }
               disabled={!yourTurn}
               draggableTiles={yourTurn && !swapMode}
               onToggle={toggleRack}
-              onDropPending={(payload) => removePending(payload.fromRow, payload.fromCol)}
+              onDropPending={(payload) =>
+                removePending(payload.fromRow, payload.fromCol)
+              }
               onReorder={reorderRack}
             />
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                disabled={rackTiles.length < 2}
+                disabled={rackTiles.length < 2 || swapMode}
                 onClick={sortVisibleRack}
                 className="rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
               >
@@ -724,7 +772,7 @@ function PlayArea({
               </button>
               <button
                 type="button"
-                disabled={rackTiles.length < 2}
+                disabled={rackTiles.length < 2 || swapMode}
                 onClick={shuffleVisibleRack}
                 className="rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
               >
@@ -774,8 +822,8 @@ function PlayArea({
               disabled={
                 !yourTurn ||
                 pending.length > 0 ||
-                room.bagCount < 8 ||
-                room.lastSwapGuestId === guestId
+                (!swapMode &&
+                  (room.bagCount < 8 || room.lastSwapGuestId === guestId))
               }
               title={
                 room.lastSwapGuestId === guestId
@@ -785,11 +833,17 @@ function PlayArea({
                     : undefined
               }
               onClick={() => {
-                setSwapMode((m) => !m);
+                setSwapMode((mode) => !mode);
                 setSwapSelected(new Set());
                 setSelectedRack(null);
+                setSelectedPending(null);
+                setError(null);
               }}
-              className="rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
+              className={`rounded-md border px-4 py-2 disabled:opacity-40 ${
+                swapMode
+                  ? "border-[#c8b48a] text-[#c8b48a]"
+                  : "border-[#3d4a44]"
+              }`}
             >
               {swapMode ? "Cancel swap" : "Swap"}
             </button>
@@ -797,7 +851,7 @@ function PlayArea({
               <button
                 type="button"
                 disabled={swapSelected.size === 0}
-                onClick={onSwap}
+                onClick={() => void onSwap()}
                 className="rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] disabled:opacity-40"
               >
                 Confirm swap ({swapSelected.size})

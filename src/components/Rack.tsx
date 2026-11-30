@@ -134,7 +134,11 @@ export function Rack({
               handleDrop(event, tile.index);
             }}
             className={`rounded-sm disabled:opacity-100 ${
-              canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed"
+              disabled
+                ? "cursor-not-allowed"
+                : canDrag
+                  ? "cursor-grab active:cursor-grabbing"
+                  : "cursor-pointer"
             } ${selected.has(tile.index) ? "-translate-y-1 ring-2 ring-[#c8b48a]" : ""}`}
           >
             <TileFace digit={tile.digit} size="rack" muted={disabled} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 
 function formatWhen(finishedAt: number): string {
@@ -32,6 +33,34 @@ function endedByLabel(endedBy: "play" | "pass" | "swap" | "forfeit"): string {
 
 export function MatchHistoryFeed() {
   const history = useQuery(api.matchResults.listMine);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+
+  const entries = history?.entries ?? [];
+  const shouldAutoScroll = entries.length > 3;
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !shouldAutoScroll) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    let frame = 0;
+    const tick = () => {
+      if (!paused) {
+        scroller.scrollTop += 0.4;
+        // Duplicated list: wrap at halfway for a seamless loop.
+        const half = scroller.scrollHeight / 2;
+        if (half > 0 && scroller.scrollTop >= half) {
+          scroller.scrollTop -= half;
+        }
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [paused, shouldAutoScroll, entries.length]);
 
   if (history === undefined) {
     return (
@@ -42,8 +71,8 @@ export function MatchHistoryFeed() {
     );
   }
 
-  const { summary, entries } = history;
-  const feedItems = entries.length > 3 ? [...entries, ...entries] : entries;
+  const { summary } = history;
+  const feedItems = shouldAutoScroll ? [...entries, ...entries] : entries;
 
   return (
     <section className="space-y-3">
@@ -51,11 +80,11 @@ export function MatchHistoryFeed() {
         <div>
           <h2 className="text-2xl font-semibold">Your record</h2>
           <p className="text-sm text-[#d7d1c4]">
-            Scrolling feed of your recent finished matches.
+            All-time record, with your last {entries.length || 20} matches below.
           </p>
         </div>
         <p className="text-sm text-[#c8b48a]">
-          Recent {summary.wins}W · {summary.losses}L · {summary.draws}D
+          {summary.wins}W · {summary.losses}L · {summary.draws}D
         </p>
       </div>
 
@@ -65,14 +94,15 @@ export function MatchHistoryFeed() {
             Finish a game to start your scrolling match feed.
           </p>
         ) : (
-          <div className="match-feed-mask relative h-56">
-            <ul
-              className={
-                entries.length > 3
-                  ? "match-feed-track absolute inset-x-0 top-0 space-y-0"
-                  : "absolute inset-x-0 top-0 space-y-0 overflow-y-auto h-full"
-              }
-            >
+          <div
+            ref={scrollerRef}
+            className="match-feed-mask h-56 overflow-y-auto"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+          >
+            <ul>
               {feedItems.map((entry, index) => (
                 <li
                   key={`${entry.id}-${index}`}
