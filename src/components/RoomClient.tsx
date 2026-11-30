@@ -157,15 +157,16 @@ function RoomView({
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <Link
+        href="/"
+        className="fixed top-3 left-3 z-50 inline-flex items-center gap-2 rounded-md border border-[#c8b48a] bg-[#121916]/95 px-3 py-2 text-sm font-semibold text-[#c8b48a] shadow-md backdrop-blur hover:bg-[#1b2420]"
+      >
+        <span aria-hidden>←</span>
+        Go back to lobby
+      </Link>
+
+      <header className="flex flex-wrap items-center justify-between gap-3 pt-10 sm:pt-2">
         <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm font-semibold text-[#c8b48a] hover:bg-[#1b2420]"
-          >
-            <span aria-hidden>←</span>
-            Go back to lobby
-          </Link>
           <h1 className="text-2xl font-semibold">Room</h1>
         </div>
         <div className="flex items-center gap-2 text-sm text-[#d7d1c4]">
@@ -342,6 +343,10 @@ function PlayArea({
 }) {
   const [pending, setPending] = useState<Pending[]>([]);
   const [selectedRack, setSelectedRack] = useState<number | null>(null);
+  const [selectedPending, setSelectedPending] = useState<{
+    row: number;
+    col: number;
+  } | null>(null);
   const [swapSelected, setSwapSelected] = useState<Set<number>>(new Set());
   const [swapMode, setSwapMode] = useState(false);
   const [rackOrder, setRackOrder] = useState<number[]>([]);
@@ -376,6 +381,7 @@ function PlayArea({
     setPending([]);
     setAssignBlank(null);
     setSelectedRack(null);
+    setSelectedPending(null);
     setSwapMode(false);
     setSwapSelected(new Set());
     setConfirmForfeit(false);
@@ -417,7 +423,45 @@ function PlayArea({
       });
       return;
     }
+    setSelectedPending(null);
     setSelectedRack((current) => (current === index ? null : index));
+  }
+
+  function onPendingClick(row: number, col: number) {
+    if (!yourTurn || swapMode) return;
+    if (
+      selectedPending &&
+      selectedPending.row === row &&
+      selectedPending.col === col
+    ) {
+      removePending(row, col);
+      setSelectedPending(null);
+      return;
+    }
+    setSelectedRack(null);
+    setSelectedPending({ row, col });
+  }
+
+  function movePending(
+    fromRow: number,
+    fromCol: number,
+    toRow: number,
+    toCol: number,
+  ) {
+    if (fromRow === toRow && fromCol === toCol) return;
+    if (room.board[idx(toRow, toCol)] !== null) return;
+    setPending((current) =>
+      current.map((p) => {
+        if (p.row === fromRow && p.col === fromCol) {
+          return { ...p, row: toRow, col: toCol };
+        }
+        if (p.row === toRow && p.col === toCol) {
+          return { ...p, row: fromRow, col: fromCol };
+        }
+        return p;
+      }),
+    );
+    setError(null);
   }
 
   function placeTile(row: number, col: number, rackIndex: number, assigned?: number) {
@@ -444,6 +488,16 @@ function PlayArea({
   }
 
   function placeOnBoard(row: number, col: number) {
+    if (selectedPending) {
+      movePending(
+        selectedPending.row,
+        selectedPending.col,
+        row,
+        col,
+      );
+      setSelectedPending(null);
+      return;
+    }
     if (selectedRack === null) return;
     placeTile(row, col, selectedRack);
   }
@@ -451,6 +505,7 @@ function PlayArea({
   function dropOnBoard(row: number, col: number, payload: TileDrag) {
     if (!yourTurn || swapMode || !you) return;
     if (room.board[idx(row, col)] !== null) return;
+    setSelectedPending(null);
     if (payload.source === "pending") {
       if (payload.fromRow === row && payload.fromCol === col) return;
       setPending((current) =>
@@ -533,6 +588,9 @@ function PlayArea({
 
   function removePending(row: number, col: number) {
     setPending((current) => current.filter((p) => !(p.row === row && p.col === col)));
+    setSelectedPending((current) =>
+      current && current.row === row && current.col === col ? null : current,
+    );
     setAssignBlank((current) =>
       current && current.row === row && current.col === col ? null : current,
     );
@@ -542,6 +600,7 @@ function PlayArea({
     setPending([]);
     setAssignBlank(null);
     setSelectedRack(null);
+    setSelectedPending(null);
     setError(null);
   }
 
@@ -626,14 +685,19 @@ function PlayArea({
           board={room.board}
           blanks={room.blanks ?? []}
           pending={pending}
+          selectedPending={selectedPending}
           lastPlacements={
             room.lastMove?.kind === "play" ? room.lastMove.placements : []
           }
-          canPlace={yourTurn && !swapMode && selectedRack !== null}
+          canPlace={
+            yourTurn &&
+            !swapMode &&
+            (selectedRack !== null || selectedPending !== null)
+          }
           canDrop={yourTurn && !swapMode}
           onPlace={placeOnBoard}
           onDropTile={dropOnBoard}
-          onRemovePending={removePending}
+          onPendingClick={onPendingClick}
         />
       </div>
 

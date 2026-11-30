@@ -152,6 +152,19 @@ function HomeClient() {
                     <span className="rounded-full border border-[#3d4a44] px-2 py-0.5 text-xs text-[#c8b48a]">
                       {room.isOwner ? "Created by you" : "Joined"}
                     </span>
+                    {room.status === "active" && room.turnPlayerName ? (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                          room.yourTurn
+                            ? "border-[#c8b48a] bg-[#c8b48a]/15 text-[#c8b48a]"
+                            : "border-[#3d4a44] text-[#d7d1c4]"
+                        }`}
+                      >
+                        {room.yourTurn
+                          ? "Your turn"
+                          : `${room.turnPlayerName}'s turn`}
+                      </span>
+                    ) : null}
                   </div>
                   <p className="mt-1 text-sm capitalize text-[#d7d1c4]">
                     {room.status} · Last activity{" "}
