@@ -395,6 +395,41 @@ export const forfeit = mutation({
   },
 });
 
+export const rematch = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const room = await ctx.db
+      .query("rooms")
+      .withIndex("by_code", (q) => q.eq("code", args.code))
+      .unique();
+    if (!room) throw new Error("Room not found.");
+    if (room.status !== "finished") {
+      throw new Error("Rematch is only available after a game ends.");
+    }
+    if (!room.players.some((player) => player.guestId === userId)) {
+      throw new Error("Only players in this room can start a rematch.");
+    }
+    if (room.players.length < 2) {
+      throw new Error("Need both players to rematch.");
+    }
+
+    const players = room.players.map((player) => ({
+      guestId: player.guestId,
+      name: player.name,
+      score: 0,
+      rack: [] as number[],
+    }));
+    const started = startGame(players);
+    await ctx.db.patch(room._id, {
+      ...fromState(started),
+      finishedAt: null,
+      expiresAt: null,
+      history: [],
+    });
+  },
+});
+
 export const deleteRoom = mutation({
   args: { code: v.string() },
   handler: async (ctx, args) => {
@@ -434,9 +469,10 @@ export const deleteFinishedRoom = internalMutation({
   handler: async (ctx, args): Promise<null> => {
     const room = await ctx.db.get("rooms", args.roomId);
     if (!room) return null;
+    // Rematch clears finished status / expiry; skip deletion in that case.
     if (room.status !== "finished") return null;
-    const expiresAt = room.expiresAt ?? (room.finishedAt ?? 0) + FINISHED_ROOM_TTL_MS;
-    if (expiresAt > Date.now()) return null;
+    if (room.expiresAt == null) return null;
+    if (room.expiresAt > Date.now()) return null;
     await deleteRoomAndScheduleCleanup(ctx, room);
     return null;
   },

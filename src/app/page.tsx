@@ -74,8 +74,9 @@ function HomeClient() {
           Fibonacci sequence of 3 or more tiles, wrapping with modulo 10. A
           two-tile play is legal if the digits differ by exactly 1 (9 and 0
           wrap). Two blank tiles are wild (pick a digit when you play them;
-          they score 0). Active rooms stay until their creator deletes them;
-          finished games are removed automatically after one hour.
+          they score 0). Active rooms stay until their creator deletes them.
+          Finished games are removed after one hour unless someone starts a
+          rematch.
         </p>
       </div>
 

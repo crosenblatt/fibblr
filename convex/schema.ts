@@ -39,8 +39,8 @@ export default defineSchema({
     code: v.string(),
     createdAt: v.number(),
     ownerId: v.optional(v.id("users")),
-    expiresAt: v.optional(v.number()),
-    finishedAt: v.optional(v.number()),
+    expiresAt: v.optional(v.union(v.number(), v.null())),
+    finishedAt: v.optional(v.union(v.number(), v.null())),
     status: v.union(
       v.literal("lobby"),
       v.literal("active"),
