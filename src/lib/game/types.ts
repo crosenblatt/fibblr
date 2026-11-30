@@ -1,10 +1,27 @@
 export const BOARD_SIZE = 15;
 export const CENTER = 7;
 export const RACK_SIZE = 7;
-export const BAG_PER_DIGIT = 10;
 export const BLANK = -1;
 export const BLANK_COUNT = 2;
-export const BINGO_BONUS = 50;
+export const BINGO_BONUS = 100;
+/** Consecutive non-scoring turns (passes/swaps) that end the game. */
+export const CONSECUTIVE_NON_SCORING_LIMIT = 3;
+/** Swaps are forbidden when the bag has this many tiles or fewer. */
+export const MIN_BAG_TILES_TO_SWAP = 8;
+
+/** Official Yushino tile counts (excluding blanks). */
+export const BAG_COUNTS: readonly number[] = [
+  10, // 0
+  14, // 1
+  14, // 2
+  14, // 3
+  8, // 4
+  8, // 5
+  8, // 6
+  6, // 7
+  6, // 8
+  6, // 9
+];
 
 export type Premium = "none" | "dl" | "tl" | "dw" | "tw" | "center";
 export type RoomStatus = "lobby" | "active" | "finished" | "expired";
@@ -37,6 +54,8 @@ export type GameState = {
   players: PlayerState[];
   turnGuestId: string | null;
   consecutivePasses: number;
+  /** Set when a player swaps; that player must play or pass on their next turn. */
+  lastSwapGuestId: string | null;
   status: RoomStatus;
   winnerGuestId: string | null;
   lastMove: LastMove | null;

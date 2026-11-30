@@ -1,4 +1,14 @@
-export { BOARD_SIZE, CENTER, RACK_SIZE, BINGO_BONUS, BLANK, BLANK_COUNT } from "./types";
+export {
+  BOARD_SIZE,
+  CENTER,
+  RACK_SIZE,
+  BINGO_BONUS,
+  BLANK,
+  BLANK_COUNT,
+  BAG_COUNTS,
+  CONSECUTIVE_NON_SCORING_LIMIT,
+  MIN_BAG_TILES_TO_SWAP,
+} from "./types";
 export type {
   Premium,
   RoomStatus,

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { MatchHistoryFeed } from "@/components/MatchHistoryFeed";
 import { getSavedName, saveName } from "@/lib/guest";
 
 function useSavedName() {
@@ -72,11 +73,13 @@ function HomeClient() {
           Play on a 15×15 Scrabble board with digits 0–9. A legal word is a
           Fibonacci sequence of 3 or more tiles, wrapping with modulo 10. A
           two-tile play is legal if the digits differ by exactly 1 (9 and 0
-          wrap). Two blank
-          tiles are wild (pick a digit when you play them; they score that
-          digit). Rooms stay available until their creator deletes them.
+          wrap). Two blank tiles are wild (pick a digit when you play them;
+          they score 0). Active rooms stay until their creator deletes them;
+          finished games are removed automatically after one hour.
         </p>
       </div>
+
+      <MatchHistoryFeed />
 
       <section className="grid gap-6 rounded-lg border border-[#3d4a44] bg-[#121916] p-5 sm:grid-cols-[1fr_auto] sm:items-end">
         <form onSubmit={onCreate} className="contents">
@@ -153,6 +156,12 @@ function HomeClient() {
                   <p className="mt-1 text-sm capitalize text-[#d7d1c4]">
                     {room.status} · Last activity{" "}
                     {new Date(room.lastActivityAt).toLocaleDateString()}
+                    {room.status === "finished" && room.expiresAt
+                      ? ` · Removes ${new Date(room.expiresAt).toLocaleTimeString([], {
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">

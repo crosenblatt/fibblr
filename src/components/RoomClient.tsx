@@ -158,9 +158,13 @@ function RoomView({
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/" className="text-sm text-[#c8b48a]">
-            Fibblr
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm font-semibold text-[#c8b48a] hover:bg-[#1b2420]"
+          >
+            <span aria-hidden>←</span>
+            Go back to lobby
           </Link>
           <h1 className="text-2xl font-semibold">Room</h1>
         </div>
@@ -206,27 +210,37 @@ function RoomView({
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2">
-        {room.players.map((player) => (
-          <div
-            key={player.guestId}
-            className={`rounded-md border px-3 py-2 ${
-              player.guestId === room.turnGuestId
-                ? "border-[#c8b48a]"
-                : "border-[#3d4a44]"
-            }`}
-          >
-            <p className="font-medium">
-              {player.name}
-              {player.isYou ? " (you)" : ""}
-            </p>
-            <p className="text-sm text-[#d7d1c4]">
-              Score {player.score} · {player.rackCount} tiles
-              {room.lastMove?.guestId === player.guestId && room.lastMove.kind === "play"
-                ? ` · +${room.lastMove.score}`
-                : ""}
-            </p>
-          </div>
-        ))}
+        {room.players.map((player) => {
+          const isTheirTurn =
+            room.status === "active" && player.guestId === room.turnGuestId;
+          return (
+            <div
+              key={player.guestId}
+              className={`rounded-md border px-3 py-2 ${
+                isTheirTurn ? "border-[#c8b48a] bg-[#121916]" : "border-[#3d4a44]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-medium">
+                  {player.name}
+                  {player.isYou ? " (you)" : ""}
+                </p>
+                {isTheirTurn ? (
+                  <span className="shrink-0 text-xs font-semibold tracking-wide text-[#c8b48a] uppercase">
+                    {player.isYou ? "Your turn" : "Their turn"}
+                  </span>
+                ) : null}
+              </div>
+              <p className="text-sm text-[#d7d1c4]">
+                Score {player.score} · {player.rackCount} tiles
+                {room.lastMove?.guestId === player.guestId &&
+                room.lastMove.kind === "play"
+                  ? ` · +${room.lastMove.score}`
+                  : ""}
+              </p>
+            </div>
+          );
+        })}
         {room.players.length < 2 ? (
           <div className="rounded-md border border-dashed border-[#3d4a44] px-3 py-2 text-sm text-[#d7d1c4]">
             Waiting for opponent…
@@ -281,7 +295,7 @@ function RoomView({
           {room.status === "active" ? (
             <p className="text-sm text-[#d7d1c4]">
               {room.turnGuestId === guestId
-                ? "Your turn. Sequences of 3+ must be Fibonacci mod 10. Two tiles are legal if they differ by 1 (9 and 0 wrap). Enter submits. Blanks are wild and score as the digit you assign."
+                ? "Your turn. Sequences of 3+ must be Fibonacci mod 10. Two tiles are legal if they differ by 1 (9 and 0 wrap). Enter submits. Blanks are wild and score 0."
                 : `Waiting for ${room.players.find((p) => p.guestId === room.turnGuestId)?.name ?? "opponent"}.`}{" "}
               Bag: {room.bagCount} tiles.
             </p>
@@ -681,7 +695,7 @@ function PlayArea({
               onClick={undoPlacements}
               className="rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
             >
-              Undo
+              Recall Tiles
             </button>
             <button
               type="button"
@@ -693,7 +707,19 @@ function PlayArea({
             </button>
             <button
               type="button"
-              disabled={!yourTurn || pending.length > 0 || room.bagCount === 0}
+              disabled={
+                !yourTurn ||
+                pending.length > 0 ||
+                room.bagCount < 8 ||
+                room.lastSwapGuestId === guestId
+              }
+              title={
+                room.lastSwapGuestId === guestId
+                  ? "You cannot swap on consecutive turns"
+                  : room.bagCount < 8
+                    ? "Swaps require more than 7 tiles in the bag"
+                    : undefined
+              }
               onClick={() => {
                 setSwapMode((m) => !m);
                 setSwapSelected(new Set());

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyBoard, idx } from "./board";
 import { playMove, previewPlay, startGame, passMove, swapMove, forfeitMove } from "./move";
 import type { GameState, Placement, PlayerState } from "./types";
-import { BLANK } from "./types";
+import { BLANK, BINGO_BONUS } from "./types";
 
 function seeded(seed = 1) {
   let s = seed;
@@ -31,10 +31,11 @@ function withRack(state: GameState, guestId: string, rack: number[]): GameState 
 }
 
 describe("previewPlay", () => {
-  it("requires the opening play to cover center and be 3+ tiles", () => {
+  it("requires the opening play to cover center and allows a legal 2-tile start", () => {
     const board = emptyBoard();
     expect(previewPlay(board, place([1, 1], 7)).ok).toBe(false);
-    expect(previewPlay(board, place([1, 1, 2], 8)).ok).toBe(false);
+    expect(previewPlay(board, place([1, 0], 8)).ok).toBe(false);
+    expect(previewPlay(board, place([1, 0], 7)).ok).toBe(true);
     expect(previewPlay(board, place([1, 1, 2], 6)).ok).toBe(true);
   });
 
@@ -62,11 +63,12 @@ describe("previewPlay", () => {
     }
   });
 
-  it("adds bingo bonus for a 7-tile play", () => {
+  it("adds a 100-point bingo bonus for a 7-tile play", () => {
     const result = previewPlay(emptyBoard(), place([1, 1, 2, 3, 5, 8, 3], 4));
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.score).toBeGreaterThanOrEqual(50);
+      expect(result.score).toBeGreaterThanOrEqual(BINGO_BONUS);
+      expect(result.score - BINGO_BONUS).toBeLessThan(BINGO_BONUS);
     }
   });
 
@@ -123,7 +125,7 @@ describe("previewPlay", () => {
     }
   });
 
-  it("scores a blank as its assigned digit in the sequence", () => {
+  it("scores a blank as 0 while still using its assigned digit in the sequence", () => {
     const result = previewPlay(emptyBoard(), [
       { row: 7, col: 6, digit: 1 },
       { row: 7, col: 7, digit: 1, blank: true },
@@ -131,8 +133,8 @@ describe("previewPlay", () => {
     ]);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      // 1+1+2 = 4, center DW on the blank 1 → 8
-      expect(result.score).toBe(8);
+      // Face values 1+0+2 = 3, center DW still doubles the word → 6
+      expect(result.score).toBe(6);
     }
   });
 });
@@ -172,11 +174,32 @@ describe("playMove", () => {
     if (!result.ok) return;
     expect(result.state.blanks[idx(7, 7)]).toBe(true);
     expect(result.state.players[0]!.rack.includes(BLANK)).toBe(false);
+    expect(result.state.players[0]!.score).toBe(6);
+  });
+
+  it("awards the opponent's leftover rack to the player who goes out", () => {
+    let state = startGame(players(), seeded());
+    state = {
+      ...state,
+      bag: [],
+      players: [
+        { guestId: "a", name: "Ada", score: 20, rack: [1, 1, 2] },
+        { guestId: "b", name: "Bob", score: 18, rack: [4, 5] },
+      ],
+    };
+    const result = playMove(state, "a", place([1, 1, 2], 6), seeded(2));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.status).toBe("finished");
+    // Opening score 8 + leftover 9
+    expect(result.state.players[0]!.score).toBe(20 + 8 + 9);
+    expect(result.state.players[1]!.score).toBe(18 - 9);
+    expect(result.state.winnerGuestId).toBe("a");
   });
 });
 
 describe("pass and swap", () => {
-  it("ends the game after two consecutive passes", () => {
+  it("ends the game after three consecutive non-scoring turns", () => {
     let state = withRack(startGame(players(), seeded()), "a", [5]);
     state = withRack(state, "b", [3]);
     const p1 = passMove(state, "a");
@@ -185,12 +208,39 @@ describe("pass and swap", () => {
     const p2 = passMove(p1.state, "b");
     expect(p2.ok).toBe(true);
     if (!p2.ok) return;
-    expect(p2.state.status).toBe("finished");
-    expect(p2.state.players[0]!.score).toBe(-5);
-    expect(p2.state.players[1]!.score).toBe(-3);
+    expect(p2.state.status).toBe("active");
+    const p3 = passMove(p2.state, "a");
+    expect(p3.ok).toBe(true);
+    if (!p3.ok) return;
+    expect(p3.state.status).toBe("finished");
+    expect(p3.state.players[0]!.score).toBe(-5);
+    expect(p3.state.players[1]!.score).toBe(-3);
+    // After rack penalty Ada is lower; before penalty both 0 so Player 2 (b) wins on full tiebreak path for scores -5 vs -3, b wins on score.
+    expect(p3.state.winnerGuestId).toBe("b");
   });
 
-  it("swaps selected tiles when the bag has enough", () => {
+  it("breaks a final score tie using pre-penalty scores, then Player 2", () => {
+    let state = startGame(players(), seeded());
+    state = {
+      ...state,
+      players: [
+        { guestId: "a", name: "Ada", score: 10, rack: [2] },
+        { guestId: "b", name: "Bob", score: 10, rack: [2] },
+      ],
+    };
+    const p1 = passMove(state, "a");
+    if (!p1.ok) return;
+    const p2 = passMove(p1.state, "b");
+    if (!p2.ok) return;
+    const p3 = passMove(p2.state, "a");
+    expect(p3.ok).toBe(true);
+    if (!p3.ok) return;
+    expect(p3.state.players[0]!.score).toBe(8);
+    expect(p3.state.players[1]!.score).toBe(8);
+    expect(p3.state.winnerGuestId).toBe("b");
+  });
+
+  it("swaps selected tiles when the bag has more than 7", () => {
     let state = startGame(players(), seeded());
     state = withRack(state, "a", [0, 1, 2, 3, 4, 5, 6]);
     const result = swapMove(state, "a", [0, 1], seeded(3));
@@ -198,6 +248,36 @@ describe("pass and swap", () => {
     if (!result.ok) return;
     expect(result.state.players[0]!.rack).toHaveLength(7);
     expect(result.state.turnGuestId).toBe("b");
+    expect(result.state.lastSwapGuestId).toBe("a");
+    expect(result.state.consecutivePasses).toBe(1);
+  });
+
+  it("rejects a second consecutive swap by the same player", () => {
+    let state = startGame(players(), seeded());
+    state = withRack(state, "a", [0, 1, 2, 3, 4, 5, 6]);
+    const first = swapMove(state, "a", [0], seeded(3));
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const pass = passMove(first.state, "b");
+    expect(pass.ok).toBe(true);
+    if (!pass.ok) return;
+    const again = swapMove(
+      withRack(pass.state, "a", [0, 1, 2, 3, 4, 5, 6]),
+      "a",
+      [1],
+      seeded(4),
+    );
+    expect(again.ok).toBe(false);
+  });
+
+  it("rejects swaps when 7 or fewer tiles remain in the bag", () => {
+    let state = startGame(players(), seeded());
+    state = {
+      ...withRack(state, "a", [0, 1, 2, 3, 4, 5, 6]),
+      bag: [1, 2, 3, 4, 5, 6, 7],
+    };
+    const result = swapMove(state, "a", [0], seeded(3));
+    expect(result.ok).toBe(false);
   });
 });
 

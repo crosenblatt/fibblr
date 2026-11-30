@@ -40,6 +40,7 @@ export default defineSchema({
     createdAt: v.number(),
     ownerId: v.optional(v.id("users")),
     expiresAt: v.optional(v.number()),
+    finishedAt: v.optional(v.number()),
     status: v.union(
       v.literal("lobby"),
       v.literal("active"),
@@ -52,11 +53,13 @@ export default defineSchema({
     players: v.array(playerValidator),
     turnGuestId: v.union(v.string(), v.null()),
     consecutivePasses: v.number(),
+    lastSwapGuestId: v.optional(v.union(v.string(), v.null())),
     winnerGuestId: v.union(v.string(), v.null()),
     lastMove: v.union(lastMoveValidator, v.null()),
     history: v.optional(v.array(historyEntryValidator)),
   })
-    .index("by_code", ["code"]),
+    .index("by_code", ["code"])
+    .index("by_status_and_expiresAt", ["status", "expiresAt"]),
   roomMembers: defineTable({
     roomId: v.id("rooms"),
     userId: v.id("users"),
@@ -64,6 +67,22 @@ export default defineSchema({
   })
     .index("by_userId_and_joinedAt", ["userId", "joinedAt"])
     .index("by_roomId_and_userId", ["roomId", "userId"]),
+  matchResults: defineTable({
+    userId: v.id("users"),
+    opponentUserId: v.optional(v.id("users")),
+    opponentName: v.string(),
+    result: v.union(v.literal("win"), v.literal("loss"), v.literal("draw")),
+    yourScore: v.number(),
+    opponentScore: v.number(),
+    finishedAt: v.number(),
+    endedBy: v.union(
+      v.literal("play"),
+      v.literal("pass"),
+      v.literal("swap"),
+      v.literal("forfeit"),
+    ),
+    roomCode: v.string(),
+  }).index("by_userId_and_finishedAt", ["userId", "finishedAt"]),
   messages: defineTable({
     code: v.string(),
     guestId: v.string(),
