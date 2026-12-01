@@ -2,6 +2,9 @@
   "name": "fibblr",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/mobile"
+  ],
   "scripts": {
     "dev": "next dev",
     "dev:all": "convex dev --start 'next dev'",
@@ -12,14 +15,18 @@
     "dev:next": "next dev",
     "dev:convex": "convex dev",
     "convex": "convex",
-    "deploy:convex": "convex deploy"
+    "deploy:convex": "convex deploy",
+    "mobile": "npm run start --workspace @fibblr/mobile",
+    "mobile:ios": "npm run ios --workspace @fibblr/mobile",
+    "mobile:android": "npm run android --workspace @fibblr/mobile",
+    "mobile:typecheck": "npm run typecheck --workspace @fibblr/mobile"
   },
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",
     "convex": "^1.51.0",
     "next": "^16.4.6",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
