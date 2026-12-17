@@ -16,6 +16,7 @@ import { idx, isBlankTile, previewPlay, shuffle, sortRackTiles, type Placement }
 import type { TileDrag } from "@/lib/drag";
 import {
   deriveTileOwners,
+  placementDigits,
   statusText,
   toneFor,
   type Tone,
@@ -952,9 +953,7 @@ function PlayArea({
               pending.length > 0
                 ? {
                     // Board order (reading order), not the order tiles were placed.
-                    digits: [...pending]
-                      .sort((a, b) => a.row - b.row || a.col - b.col)
-                      .map((p) => p.digit),
+                    digits: placementDigits(pending),
                     score: draftScore,
                   }
                 : null

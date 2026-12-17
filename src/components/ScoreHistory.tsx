@@ -1,4 +1,4 @@
-import { runningTotals, toneFor, type HistoryMove } from "@/lib/game/standings";
+import { placementDigits, runningTotals, toneFor, type HistoryMove } from "@/lib/game/standings";
 
 type HistoryEntry = HistoryMove & { name: string; at: number };
 
@@ -100,6 +100,7 @@ export function ScoreHistory({
         );
   const entries = history.map((entry, i) => ({
     entry,
+    index: i,
     total: totals?.[i] ?? null,
   }));
   entries.reverse();
@@ -124,13 +125,13 @@ export function ScoreHistory({
         {entries.length === 0 && !draft ? (
           <li className="px-4 py-3 text-[#d7d1c4]">No plays yet.</li>
         ) : (
-          entries.map(({ entry, total }, i) => {
+          entries.map(({ entry, total, index }) => {
             const who = entry.guestId === guestId ? "You" : entry.name;
             const tone = toneFor(players, guestId, entry.guestId);
             const caption = total === null ? null : `total ${total}`;
-            const key = `${entry.at}-${entry.guestId}-${i}`;
+            const key = `${entry.at}-${entry.guestId}-${index}`;
             if (entry.kind === "play") {
-              const digits = entry.placements.map((p) => p.digit);
+              const digits = placementDigits(entry.placements);
               return (
                 <Row
                   key={key}

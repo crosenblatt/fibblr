@@ -1,5 +1,6 @@
 import {
   draftOutlook,
+  placementDigits,
   standingText,
   type HistoryMove,
 } from "@/lib/game/standings";
@@ -35,7 +36,7 @@ function lastMoveNote(
   if (lastMove.kind === "pass") return "passed last turn";
   if (lastMove.kind === "swap") return "swapped last turn";
   if (lastMove.kind === "forfeit") return "forfeited";
-  const sequence = lastMove.placements.map((p) => p.digit).join("-");
+  const sequence = placementDigits(lastMove.placements).join("-");
   return sequence ? `last play ${sequence}` : null;
 }
 
@@ -137,8 +138,8 @@ export function Scoreboard({
       first.isYou && draftScore !== null
         ? draftOutlook(first.score, second.score, draftScore)
         : standingText(
-            { name: label(first), score: first.score },
-            { name: label(second), score: second.score },
+            { name: label(first), score: first.score, isYou: first.isYou },
+            { name: label(second), score: second.score, isYou: second.isYou },
           );
   }
   const draft = first?.isYou && draftScore !== null ? draftScore : 0;
@@ -191,8 +192,9 @@ export function Scoreboard({
 
       {two ? (
         <div className="grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1.5 rounded-[10px] border border-[#3d4a44] bg-[#121916] px-3 py-3 text-xs text-[#cfc9bb] sm:grid-cols-[4.5rem_1fr] sm:px-5 sm:text-[13px]">
-          <span className="truncate">
-            {label(first)} {first.score}
+          <span className="flex min-w-0 gap-1">
+            <span className="truncate">{label(first)}</span>
+            <span className="shrink-0">{first.score}</span>
           </span>
           <div
             aria-hidden
@@ -213,8 +215,9 @@ export function Scoreboard({
               />
             ) : null}
           </div>
-          <span className="truncate">
-            {label(second)} {second.score}
+          <span className="flex min-w-0 gap-1">
+            <span className="truncate">{label(second)}</span>
+            <span className="shrink-0">{second.score}</span>
           </span>
           <div
             aria-hidden

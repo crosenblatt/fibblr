@@ -4,6 +4,7 @@ import {
   draftOutlook,
   runningTotals,
   standingText,
+  placementDigits,
   statusText,
   toneFor,
   type HistoryMove,
@@ -90,7 +91,7 @@ describe("standingText", () => {
       standingText({ name: "You", score: 24 }, { name: "Maya", score: 48 }),
     ).toBe("Maya leads by 24");
     expect(
-      standingText({ name: "You", score: 50 }, { name: "Maya", score: 48 }),
+      standingText({ name: "Sam", score: 50, isYou: true }, { name: "Maya", score: 48 }),
     ).toBe("You lead by 2");
   });
 });
@@ -160,5 +161,26 @@ describe("statusText", () => {
         "x",
       ),
     ).toBe("Maya swapped tiles. Waiting for Sam.");
+  });
+});
+
+describe("placementDigits", () => {
+  it("returns digits in board reading order, not click order", () => {
+    expect(
+      placementDigits([
+        { row: 9, col: 12, digit: 1 },
+        { row: 9, col: 8, digit: 4 },
+        { row: 9, col: 10, digit: 5 },
+      ]),
+    ).toEqual([4, 5, 1]);
+  });
+  it("orders vertical plays top to bottom", () => {
+    expect(
+      placementDigits([
+        { row: 8, col: 9, digit: 3 },
+        { row: 5, col: 9, digit: 3 },
+        { row: 6, col: 9, digit: 5 },
+      ]),
+    ).toEqual([3, 5, 3]);
   });
 });

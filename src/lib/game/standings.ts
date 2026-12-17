@@ -13,6 +13,16 @@ export type HistoryMove = {
 export type Tone = "you" | "opp";
 
 /**
+ * Digits of newly placed tiles in board reading order. Placements are stored
+ * in the order the player clicked them, so sort before showing a sequence.
+ */
+export function placementDigits(
+  placements: { row: number; col: number; digit: number }[],
+): number[] {
+  return [...placements].sort((a, b) => a.row - b.row || a.col - b.col).map((p) => p.digit);
+}
+
+/**
  * Which colour a player's tiles use. The viewer is always "you"; anyone else
  * is "opp". A spectator (not in `players`) sees the first seat as "you" so the
  * two players still get different colours.
@@ -60,16 +70,16 @@ export function runningTotals(
   return totals;
 }
 
-const verb = (name: string) => (name === "You" ? "lead" : "leads");
 
 /** "Tied at 24" or "Maya leads by 24". */
 export function standingText(
-  a: { name: string; score: number },
-  b: { name: string; score: number },
+  a: { name: string; score: number; isYou?: boolean },
+  b: { name: string; score: number; isYou?: boolean },
 ): string {
   if (a.score === b.score) return `Tied at ${a.score}`;
   const [lead, trail] = a.score > b.score ? [a, b] : [b, a];
-  return `${lead.name} ${verb(lead.name)} by ${lead.score - trail.score}`;
+  const who = lead.isYou ? "You lead" : `${lead.name} leads`;
+  return `${who} by ${lead.score - trail.score}`;
 }
 
 /** What playing the current draft would do to the viewer's position. */
@@ -104,7 +114,7 @@ export function statusText(room: StatusRoom, viewerId: string): string | null {
   const who = name(move.guestId);
   let what: string;
   if (move.kind === "play") {
-    const seq = move.placements.map((p) => p.digit).join("-");
+    const seq = placementDigits(move.placements).join("-");
     what = `${who} scored ${move.score}${seq ? ` with ${seq}` : ""}.`;
   } else if (move.kind === "pass") {
     what = `${who} passed.`;
