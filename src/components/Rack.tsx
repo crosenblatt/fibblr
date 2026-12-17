@@ -9,6 +9,8 @@ type Props = {
   selected: Set<number>;
   disabled: boolean;
   draggableTiles?: boolean;
+  /** Total rack size; tiles currently on the board leave dashed empty slots. */
+  slots?: number;
   onToggle: (index: number) => void;
   onDropPending?: (payload: Extract<TileDrag, { source: "pending" }>) => void;
   onReorder?: (fromIndex: number, beforeIndex: number | null) => void;
@@ -21,6 +23,7 @@ export function Rack({
   selected,
   disabled,
   draggableTiles = false,
+  slots,
   onToggle,
   onDropPending,
   onReorder,
@@ -90,7 +93,7 @@ export function Rack({
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-16 flex-wrap justify-center gap-2 rounded-md border border-dashed border-[#3d4a44] px-4 py-3"
+      className="relative flex min-h-16 flex-wrap justify-center gap-1.5 rounded-md border border-dashed border-[#3d4a44] px-2 py-3 sm:gap-2 sm:px-4"
       onDragOver={(event) => {
         if (!onDropPending && !onReorder) return;
         acceptDrop(event);
@@ -145,6 +148,16 @@ export function Rack({
           </button>
         </div>
       ))}
+      {Array.from(
+        { length: Math.max(0, (slots ?? 0) - tiles.length) },
+        (_, i) => (
+          <div
+            key={`empty-${i}`}
+            aria-hidden
+            className="h-12 w-10 rounded-[3px] border border-dashed border-[#3d4a44]"
+          />
+        ),
+      )}
     </div>
   );
 }

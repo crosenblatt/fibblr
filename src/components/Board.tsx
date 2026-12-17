@@ -1,6 +1,7 @@
 import { BOARD_SIZE, idx, premiumAt } from "@/lib/game";
 import { clearTileDrag, peekTileDrag, readTileDrag, setTileDrag, type TileDrag } from "@/lib/drag";
 import { TileFace } from "@/components/TileFace";
+import type { Tone } from "@/lib/game/standings";
 import { useEffect, useRef, useState } from "react";
 
 type PendingCell = {
@@ -29,12 +30,25 @@ const premiumLabel: Record<string, string> = {
   center: "★",
 };
 
+export type CellBadge = {
+  row: number;
+  col: number;
+  text: string;
+  kind: "last" | "draft";
+};
+
 type Props = {
   board: (number | null)[];
   blanks: boolean[];
   pending: PendingCell[];
   selectedPending: { row: number; col: number } | null;
   lastPlacements: { row: number; col: number }[];
+  /** "row,col" -> who placed the tile. Tiles missing from the map (older than the capped history) get a neutral edge. */
+  owners?: Map<string, Tone>;
+  /** Tone of the player who made the last play. */
+  lastTone?: Tone;
+  /** Score pills anchored to the last play and to the current draft. */
+  badges?: CellBadge[];
   canPlace: boolean;
   canDrop: boolean;
   onPlace: (row: number, col: number) => void;
@@ -48,6 +62,9 @@ export function Board({
   pending,
   selectedPending,
   lastPlacements,
+  owners,
+  lastTone,
+  badges = [],
   canPlace,
   canDrop,
   onPlace,
@@ -56,6 +73,9 @@ export function Board({
 }: Props) {
   const pendingAt = new Map(
     pending.map((p) => [`${p.row},${p.col}`, p] as const),
+  );
+  const badgeAt = new Map<string, CellBadge>(
+    badges.map((b) => [`${b.row},${b.col}`, b]),
   );
   const lastAt = new Set(lastPlacements.map((p) => `${p.row},${p.col}`));
   const dragged = useRef(false);
@@ -95,6 +115,7 @@ export function Board({
         const empty = committed === null && ghost === undefined;
         const acceptsDrop = canDrop && (empty || ghost !== undefined);
         const cellKey = `${row},${col}`;
+        const badge = badgeAt.get(cellKey);
         const isDropTarget = acceptsDrop && dropAt === cellKey;
 
         return (
@@ -156,18 +177,48 @@ export function Board({
                 : ""
             } ${isDropTarget ? "drop-target-cell" : ""}`}
             aria-label={`Row ${row + 1} column ${col + 1}${isLast ? ", last play" : ""}${
+              badge
+                ? `, ${badge.kind === "draft" ? "draft score" : "score"} ${badge.text}`
+                : ""
+            }${
               selectedPending?.row === row && selectedPending?.col === col
                 ? ", selected"
                 : ""
             }`}
           >
             {digit !== null && digit !== undefined ? (
-              <TileFace digit={digit} blank={isBlank} lastPlay={isLast && ghost === undefined} />
+              <TileFace
+                digit={digit}
+                blank={isBlank}
+                lastPlay={isLast && ghost === undefined}
+                draft={ghost !== undefined}
+                tone={
+                  ghost !== undefined
+                    ? "you"
+                    : isLast
+                      ? lastTone
+                      : owners
+                        ? (owners.get(cellKey) ?? "unknown")
+                        : undefined
+                }
+              />
             ) : (
               <span className="pointer-events-none opacity-80">
                 {premiumLabel[premium]}
               </span>
             )}
+            {badge ? (
+              <span
+                aria-hidden
+                className={`pointer-events-none absolute z-[3] rounded-full px-1 text-[9px] leading-4 font-bold whitespace-nowrap shadow sm:px-1.5 sm:text-xs ${
+                  badge.kind === "draft"
+                    ? "-right-1.5 -bottom-2.5 bg-[#c8b48a] text-[#1b2420] sm:-right-2 sm:-bottom-3"
+                    : `-top-2.5 -right-1.5 sm:-top-3 sm:-right-2 ${lastTone === "opp" ? "bg-[#7fb5a3]" : "bg-[#c8b48a]"} text-[#10241d]`
+                }`}
+              >
+                {badge.text}
+              </span>
+            ) : null}
           </div>
         );
       })}
