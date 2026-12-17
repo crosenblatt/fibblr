@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { MatchHistoryFeed } from "@/components/MatchHistoryFeed";
+import { RoomList } from "@/components/RoomList";
 import { getSavedName, saveName } from "@/lib/guest";
 
 function useSavedName() {
@@ -134,90 +134,13 @@ function HomeClient() {
             You haven’t created or joined any rooms yet.
           </p>
         ) : (
-          <ul className="space-y-3">
-            {rooms.map((room) => (
-              <li
-                key={room.code}
-                className="flex flex-col gap-3 rounded-md border border-[#3d4a44] bg-[#121916] p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/room/${room.code}`}
-                      className="font-medium text-[#f4efe4] hover:text-[#c8b48a]"
-                    >
-                      {room.players.length > 1
-                        ? room.players.join(" vs ")
-                        : "Waiting for opponent"}
-                    </Link>
-                    <span className="rounded-full border border-[#3d4a44] px-2 py-0.5 text-xs text-[#c8b48a]">
-                      {room.isOwner ? "Created by you" : "Joined"}
-                    </span>
-                    {room.status === "active" && room.turnPlayerName ? (
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                          room.yourTurn
-                            ? "border-[#c8b48a] bg-[#c8b48a]/15 text-[#c8b48a]"
-                            : "border-[#3d4a44] text-[#d7d1c4]"
-                        }`}
-                      >
-                        {room.yourTurn
-                          ? "Your turn"
-                          : `${room.turnPlayerName}'s turn`}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mt-1 text-sm capitalize text-[#d7d1c4]">
-                    {room.status} · Last activity{" "}
-                    {new Date(room.lastActivityAt).toLocaleDateString()}
-                    {room.status === "finished" && room.expiresAt
-                      ? ` · Removes ${new Date(room.expiresAt).toLocaleTimeString([], {
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}`
-                      : ""}
-                  </p>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <Link
-                    href={`/room/${room.code}`}
-                    className="rounded-md bg-[#c8b48a] px-3 py-1.5 text-sm font-medium text-[#1b2420]"
-                  >
-                    Open
-                  </Link>
-                  {room.isOwner ? (
-                    confirmDelete === room.code ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={deleting === room.code}
-                          onClick={() => void onDelete(room.code)}
-                          className="rounded-md border border-red-400 px-3 py-1.5 text-sm text-red-300 disabled:opacity-50"
-                        >
-                          {deleting === room.code ? "Deleting…" : "Confirm delete"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(null)}
-                          className="rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(room.code)}
-                        className="rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm text-[#d7d1c4]"
-                      >
-                        Delete
-                      </button>
-                    )
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <RoomList
+            rooms={rooms}
+            confirmDelete={confirmDelete}
+            deleting={deleting}
+            onRequestDelete={setConfirmDelete}
+            onDelete={(code) => void onDelete(code)}
+          />
         )}
       </section>
     </main>
