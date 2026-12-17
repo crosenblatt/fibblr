@@ -133,7 +133,11 @@ export function Scoreboard({
   const two = first && second && status !== "lobby";
 
   let verdict: string | null = null;
-  if (two) {
+  if (two && status === "finished") {
+    // The result can differ from the score lead (e.g. a forfeit), so use the winner.
+    const winner = ordered.find((p) => p.guestId === winnerGuestId);
+    verdict = winner ? `${label(winner)} won` : "It's a draw";
+  } else if (two) {
     verdict =
       first.isYou && draftScore !== null
         ? draftOutlook(first.score, second.score, draftScore)
