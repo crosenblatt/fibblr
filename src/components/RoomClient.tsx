@@ -705,7 +705,7 @@ function PlayArea({
               </details>
             </div>
           ) : null}
-          <div className="flex justify-center overflow-x-auto">
+          <div className="-mx-3 -my-3 flex justify-center overflow-x-auto p-3">
             <Board
               board={room.board}
               blanks={room.blanks ?? []}
@@ -950,7 +950,13 @@ function PlayArea({
             status={room.status}
             draft={
               pending.length > 0
-                ? { digits: pending.map((p) => p.digit), score: draftScore }
+                ? {
+                    // Board order (reading order), not the order tiles were placed.
+                    digits: [...pending]
+                      .sort((a, b) => a.row - b.row || a.col - b.col)
+                      .map((p) => p.digit),
+                    score: draftScore,
+                  }
                 : null
             }
           />

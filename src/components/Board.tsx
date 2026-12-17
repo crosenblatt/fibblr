@@ -43,7 +43,7 @@ type Props = {
   pending: PendingCell[];
   selectedPending: { row: number; col: number } | null;
   lastPlacements: { row: number; col: number }[];
-  /** "row,col" -> who placed the tile, where known. */
+  /** "row,col" -> who placed the tile. Tiles missing from the map (older than the capped history) get a neutral edge. */
   owners?: Map<string, Tone>;
   /** Tone of the player who made the last play. */
   lastTone?: Tone;
@@ -197,7 +197,9 @@ export function Board({
                     ? "you"
                     : isLast
                       ? lastTone
-                      : owners?.get(cellKey)
+                      : owners
+                        ? (owners.get(cellKey) ?? "unknown")
+                        : undefined
                 }
               />
             ) : (
