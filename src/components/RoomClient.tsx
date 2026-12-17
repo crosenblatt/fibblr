@@ -9,9 +9,17 @@ import { Board } from "@/components/Board";
 import { Rack } from "@/components/Rack";
 import { GameChat } from "@/components/GameChat";
 import { ScoreHistory } from "@/components/ScoreHistory";
+import { Scoreboard } from "@/components/Scoreboard";
+import type { CellBadge } from "@/components/Board";
 import { getSavedName, saveName } from "@/lib/guest";
 import { idx, isBlankTile, previewPlay, shuffle, sortRackTiles, type Placement } from "@/lib/game";
 import type { TileDrag } from "@/lib/drag";
+import {
+  deriveTileOwners,
+  statusText,
+  toneFor,
+  type Tone,
+} from "@/lib/game/standings";
 
 type Pending = Placement & { rackIndex: number };
 
@@ -91,27 +99,6 @@ export function RoomClient({ code }: { code: string }) {
 }
 
 type RoomData = NonNullable<ReturnType<typeof useQuery<typeof api.rooms.getRoom>>>;
-
-function lastMoveText(room: RoomData, guestId: string): string | null {
-  const move = room.lastMove;
-  if (!move || room.status !== "active") return null;
-  const actor = room.players.find((p) => p.guestId === move.guestId);
-  const who = move.guestId === guestId ? "You" : (actor?.name ?? "Opponent");
-  if (move.kind === "play") {
-    const sequence = move.placements.map((p) => p.digit).join("-");
-    const next =
-      room.turnGuestId === guestId && move.guestId !== guestId
-        ? " Your turn."
-        : "";
-    return `${who} scored ${move.score}${sequence ? ` (${sequence})` : ""}.${next}`;
-  }
-  if (move.kind === "pass") {
-    const next = room.turnGuestId === guestId ? " Your turn." : "";
-    return `${who} passed.${next}`;
-  }
-  const next = room.turnGuestId === guestId ? " Your turn." : "";
-  return `${who} swapped tiles.${next}`;
-}
 
 function RoomView({
   code,
@@ -224,45 +211,6 @@ function RoomView({
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2">
-        {room.players.map((player) => {
-          const isTheirTurn =
-            room.status === "active" && player.guestId === room.turnGuestId;
-          return (
-            <div
-              key={player.guestId}
-              className={`rounded-md border px-3 py-2 ${
-                isTheirTurn ? "border-[#c8b48a] bg-[#121916]" : "border-[#3d4a44]"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-medium">
-                  {player.name}
-                  {player.isYou ? " (you)" : ""}
-                </p>
-                {isTheirTurn ? (
-                  <span className="shrink-0 text-xs font-semibold tracking-wide text-[#c8b48a] uppercase">
-                    {player.isYou ? "Your turn" : "Their turn"}
-                  </span>
-                ) : null}
-              </div>
-              <p className="text-sm text-[#d7d1c4]">
-                Score {player.score} · {player.rackCount} tiles
-                {room.lastMove?.guestId === player.guestId &&
-                room.lastMove.kind === "play"
-                  ? ` · +${room.lastMove.score}`
-                  : ""}
-              </p>
-            </div>
-          );
-        })}
-        {room.players.length < 2 ? (
-          <div className="rounded-md border border-dashed border-[#3d4a44] px-3 py-2 text-sm text-[#d7d1c4]">
-            Waiting for opponent…
-          </div>
-        ) : null}
-      </section>
-
       {room.status === "lobby" && !isPlayer ? (
         <form onSubmit={onJoin} className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -315,39 +263,13 @@ function RoomView({
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex flex-col gap-6">
-          {room.status === "active" ? (
-            <p className="text-sm text-[#d7d1c4]">
-              {room.turnGuestId === guestId
-                ? "Your turn. Sequences of 3+ must be Fibonacci mod 10. Two tiles are legal if they differ by 1 (9 and 0 wrap). Enter submits. Blanks are wild and score 0."
-                : `Waiting for ${room.players.find((p) => p.guestId === room.turnGuestId)?.name ?? "opponent"}.`}{" "}
-              Bag: {room.bagCount} tiles.
-            </p>
-          ) : null}
-
-          {room.lastMove && room.status === "active" ? (
-            <p
-              key={`${room.lastMove.guestId}-${room.lastMove.kind}-${room.lastMove.score}-${room.turnGuestId}`}
-              className="turn-banner rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm"
-            >
-              {lastMoveText(room, guestId)}
-            </p>
-          ) : null}
-
-          <PlayArea
-            code={code}
-            guestId={guestId}
-            room={room}
-            error={error}
-            setError={setError}
-          />
-        </div>
-        <aside className="flex flex-col gap-3">
-          <ScoreHistory history={room.history ?? []} guestId={guestId} />
-          <GameChat code={code} enabled={isPlayer} />
-        </aside>
-      </div>
+      <PlayArea
+        code={code}
+        guestId={guestId}
+        room={room}
+        error={error}
+        setError={setError}
+      />
     </main>
   );
 }
@@ -712,220 +634,329 @@ function PlayArea({
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const history = useMemo(() => room.history ?? [], [room.history]);
+  const owners = useMemo(() => {
+    const byTone = new Map<string, Tone>();
+    for (const [cell, owner] of deriveTileOwners(history)) {
+      byTone.set(cell, toneFor(room.players, guestId, owner));
+    }
+    return byTone;
+  }, [history, room.players, guestId]);
+  const lastMove = room.lastMove;
+  const lastTone = lastMove
+    ? toneFor(room.players, guestId, lastMove.guestId)
+    : undefined;
+  const draftScore = pending.length > 0 && preview?.ok ? preview.score : null;
+  const badges: CellBadge[] = [];
+  if (lastMove?.kind === "play" && lastMove.placements.length > 0) {
+    const anchor = [...lastMove.placements].sort(
+      (a, b) => a.row - b.row || a.col - b.col,
+    )[0]!;
+    badges.push({
+      row: anchor.row,
+      col: anchor.col,
+      text: `+${lastMove.score}`,
+      kind: "last",
+    });
+  }
+  if (draftScore !== null) {
+    const anchor = [...pending].sort(
+      (a, b) => b.row - a.row || b.col - a.col,
+    )[0]!;
+    badges.push({
+      row: anchor.row,
+      col: anchor.col,
+      text: `+${draftScore}`,
+      kind: "draft",
+    });
+  }
+  const banner = statusText(room, guestId);
+
   return (
     <>
-      <div className="flex justify-center overflow-x-auto">
-        <Board
-          board={room.board}
-          blanks={room.blanks ?? []}
-          pending={pending}
-          selectedPending={selectedPending}
-          lastPlacements={
-            room.lastMove?.kind === "play" ? room.lastMove.placements : []
-          }
-          canPlace={
-            yourTurn &&
-            !swapMode &&
-            (selectedRack !== null || selectedPending !== null)
-          }
-          canDrop={yourTurn && !swapMode}
-          onPlace={placeOnBoard}
-          onDropTile={dropOnBoard}
-          onPendingClick={onPendingClick}
-        />
-      </div>
-
-      {isPlayer && room.status === "active" ? (
-        <div className="flex flex-col items-center gap-4">
-          {swapMode ? (
-            <p className="rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm text-[#c8b48a]">
-              Swap mode: click one or more rack tiles to select them, then
-              confirm to discard and draw replacements. This uses your turn.
-            </p>
-          ) : null}
-          <div className="flex items-center gap-2">
-            <Rack
-              tiles={rackTiles}
-              selected={
-                swapMode
-                  ? swapSelected
-                  : selectedRack !== null
-                    ? new Set([selectedRack])
-                    : new Set()
-              }
-              disabled={!yourTurn}
-              draggableTiles={yourTurn && !swapMode}
-              onToggle={toggleRack}
-              onDropPending={(payload) =>
-                removePending(payload.fromRow, payload.fromCol)
-              }
-              onReorder={reorderRack}
-            />
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                disabled={rackTiles.length < 2 || swapMode}
-                onClick={sortVisibleRack}
-                className="rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
+      <Scoreboard
+        players={room.players}
+        status={room.status}
+        turnGuestId={room.turnGuestId}
+        winnerGuestId={room.winnerGuestId ?? null}
+        lastMove={room.lastMove}
+        bagCount={room.bagCount}
+        draftScore={draftScore}
+      />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+          {banner ? (
+            <div className="flex flex-col gap-1">
+              <p
+                key={`${lastMove?.guestId}-${lastMove?.kind}-${lastMove?.score}-${room.turnGuestId}`}
+                className="turn-banner rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm"
               >
-                Sort rack
-              </button>
-              <button
-                type="button"
-                disabled={rackTiles.length < 2 || swapMode}
-                onClick={shuffleVisibleRack}
-                className="rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
-              >
-                Shuffle rack
-              </button>
-            </div>
-          </div>
-          {pending.length > 0 ? (
-            <div className="flex w-full max-w-md flex-col items-center gap-1">
-              <p className="rounded-md bg-[#121916] px-3 py-2 text-base font-medium text-[#c8b48a]">
-                Current score: {preview?.ok ? preview.score : "—"}
+                {banner}
               </p>
-              {preview && !preview.ok ? (
-                <p className="text-sm text-red-300">{preview.error}</p>
-              ) : null}
+              <details className="text-sm text-[#d7d1c4]">
+                <summary className="w-fit cursor-pointer py-1 text-[#c8b48a]">
+                  How to play
+                </summary>
+                <p className="pb-1">
+                  Sequences of 3+ must be Fibonacci mod 10. Two tiles are legal
+                  if they differ by 1 (9 and 0 wrap). Enter submits. Blanks are
+                  wild and score 0.
+                </p>
+              </details>
             </div>
           ) : null}
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              disabled={!canSubmit()}
-              onClick={onSubmit}
-              className="rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] disabled:opacity-40"
-            >
-              Submit
-              {preview?.ok ? ` +${preview.score}` : ""}
-              <span className="ml-2 text-xs font-normal opacity-70">Enter</span>
-            </button>
-            <button
-              type="button"
-              disabled={!yourTurn || (pending.length === 0 && !assignBlank)}
-              onClick={undoPlacements}
-              className="rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
-            >
-              Recall Tiles
-            </button>
-            <button
-              type="button"
-              disabled={!yourTurn || pending.length > 0}
-              onClick={onPass}
-              className="rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
-            >
-              Pass
-            </button>
-            <button
-              type="button"
-              disabled={
-                !yourTurn ||
-                pending.length > 0 ||
-                (!swapMode &&
-                  (room.bagCount < 8 || room.lastSwapGuestId === guestId))
+          <div className="flex justify-center overflow-x-auto">
+            <Board
+              board={room.board}
+              blanks={room.blanks ?? []}
+              pending={pending}
+              selectedPending={selectedPending}
+              lastPlacements={
+                room.lastMove?.kind === "play" ? room.lastMove.placements : []
               }
-              title={
-                room.lastSwapGuestId === guestId
-                  ? "You cannot swap on consecutive turns"
-                  : room.bagCount < 8
-                    ? "Swaps require more than 7 tiles in the bag"
-                    : undefined
+              owners={owners}
+              lastTone={lastTone}
+              badges={badges}
+              canPlace={
+                yourTurn &&
+                !swapMode &&
+                (selectedRack !== null || selectedPending !== null)
               }
-              onClick={() => {
-                setSwapMode((mode) => !mode);
-                setSwapSelected(new Set());
-                setSelectedRack(null);
-                setSelectedPending(null);
-                setError(null);
-              }}
-              className={`rounded-md border px-4 py-2 disabled:opacity-40 ${
-                swapMode
-                  ? "border-[#c8b48a] text-[#c8b48a]"
-                  : "border-[#3d4a44]"
-              }`}
-            >
-              {swapMode ? "Cancel swap" : "Swap"}
-            </button>
-            {swapMode ? (
-              <button
-                type="button"
-                disabled={swapSelected.size === 0}
-                onClick={() => void onSwap()}
-                className="rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] disabled:opacity-40"
-              >
-                Confirm swap ({swapSelected.size})
-              </button>
-            ) : null}
-            {confirmForfeit ? (
-              <>
+              canDrop={yourTurn && !swapMode}
+              onPlace={placeOnBoard}
+              onDropTile={dropOnBoard}
+              onPendingClick={onPendingClick}
+            />
+          </div>
+
+          {isPlayer && room.status === "active" ? (
+            <div className="flex flex-col items-center gap-4">
+              {swapMode ? (
+                <p className="rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm text-[#c8b48a]">
+                  Swap mode: click one or more rack tiles to select them, then
+                  confirm to discard and draw replacements. This uses your turn.
+                </p>
+              ) : null}
+              <div className="flex flex-col items-center gap-2 sm:flex-row">
+                <Rack
+                  slots={you?.rack.length}
+                  tiles={rackTiles}
+                  selected={
+                    swapMode
+                      ? swapSelected
+                      : selectedRack !== null
+                        ? new Set([selectedRack])
+                        : new Set()
+                  }
+                  disabled={!yourTurn}
+                  draggableTiles={yourTurn && !swapMode}
+                  onToggle={toggleRack}
+                  onDropPending={(payload) =>
+                    removePending(payload.fromRow, payload.fromCol)
+                  }
+                  onReorder={reorderRack}
+                />
+                <div className="flex gap-2 sm:flex-col">
+                  <button
+                    type="button"
+                    disabled={rackTiles.length < 2 || swapMode}
+                    onClick={sortVisibleRack}
+                    className="min-h-11 rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
+                  >
+                    Sort rack
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rackTiles.length < 2 || swapMode}
+                    onClick={shuffleVisibleRack}
+                    className="min-h-11 rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
+                  >
+                    Shuffle rack
+                  </button>
+                </div>
+              </div>
+              {pending.length > 0 ? (
+                <div className="flex w-full max-w-md flex-col items-center gap-1">
+                  <p className="rounded-md bg-[#121916] px-3 py-2 text-base font-medium text-[#c8b48a]">
+                    Current score: {preview?.ok ? preview.score : "—"}
+                  </p>
+                  {preview && !preview.ok ? (
+                    <p className="text-sm text-red-300">{preview.error}</p>
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center">
                 <button
                   type="button"
-                  onClick={onForfeit}
-                  className="rounded-md border border-red-400 px-4 py-2 text-red-300"
+                  disabled={!canSubmit()}
+                  onClick={onSubmit}
+                  className="col-span-2 min-h-12 rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] disabled:opacity-40 sm:col-auto sm:min-h-0"
                 >
-                  Confirm forfeit
+                  Submit
+                  {preview?.ok ? ` +${preview.score}` : ""}
+                  <span className="ml-2 text-xs font-normal opacity-70">
+                    Enter
+                  </span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConfirmForfeit(false)}
-                  className="rounded-md border border-[#3d4a44] px-4 py-2"
+                  disabled={!yourTurn || (pending.length === 0 && !assignBlank)}
+                  onClick={undoPlacements}
+                  className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
+                >
+                  Recall Tiles
+                </button>
+                <button
+                  type="button"
+                  disabled={!yourTurn || pending.length > 0}
+                  onClick={onPass}
+                  className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
+                >
+                  Pass
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    !yourTurn ||
+                    pending.length > 0 ||
+                    (!swapMode &&
+                      (room.bagCount < 8 || room.lastSwapGuestId === guestId))
+                  }
+                  title={
+                    room.lastSwapGuestId === guestId
+                      ? "You cannot swap on consecutive turns"
+                      : room.bagCount < 8
+                        ? "Swaps require more than 7 tiles in the bag"
+                        : undefined
+                  }
+                  onClick={() => {
+                    setSwapMode((mode) => !mode);
+                    setSwapSelected(new Set());
+                    setSelectedRack(null);
+                    setSelectedPending(null);
+                    setError(null);
+                  }}
+                  className={`min-h-11 rounded-md border px-4 py-2 disabled:opacity-40 ${
+                    swapMode
+                      ? "border-[#c8b48a] text-[#c8b48a]"
+                      : "border-[#3d4a44]"
+                  }`}
+                >
+                  {swapMode ? "Cancel swap" : "Swap"}
+                </button>
+                {swapMode ? (
+                  <button
+                    type="button"
+                    disabled={swapSelected.size === 0}
+                    onClick={() => void onSwap()}
+                    className="col-span-2 min-h-11 rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] disabled:opacity-40 sm:col-auto sm:min-h-0"
+                  >
+                    Confirm swap ({swapSelected.size})
+                  </button>
+                ) : null}
+                {confirmForfeit ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onForfeit}
+                      className="min-h-11 rounded-md border border-red-400 px-4 py-2 text-red-300"
+                    >
+                      Confirm forfeit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmForfeit(false)}
+                      className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2"
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmForfeit(true)}
+                    className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2"
+                  >
+                    Forfeit
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : isPlayer ? (
+            <Rack
+              slots={you?.rack.length}
+              tiles={
+                rackTiles.length > 0
+                  ? rackTiles
+                  : (you?.rack ?? []).map((digit, index) => ({ index, digit }))
+              }
+              selected={new Set()}
+              disabled
+              draggableTiles={room.status !== "finished"}
+              onToggle={() => {}}
+              onReorder={reorderRack}
+            />
+          ) : room.status === "active" ? (
+            <p className="text-center text-sm text-[#d7d1c4]">
+              This room is full.
+            </p>
+          ) : null}
+
+          {assignBlank ? (
+            <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 px-4">
+              <div className="w-full max-w-xs rounded-md border border-[#3d4a44] bg-[#1b2420] p-4">
+                <p className="mb-3 text-sm text-[#d7d1c4]">
+                  Choose a digit for this blank.
+                </p>
+                <div className="grid grid-cols-5 gap-2">
+                  {Array.from({ length: 10 }, (_, digit) => (
+                    <button
+                      key={digit}
+                      type="button"
+                      onClick={() =>
+                        placeTile(
+                          assignBlank.row,
+                          assignBlank.col,
+                          assignBlank.rackIndex,
+                          digit,
+                        )
+                      }
+                      className="rounded-md bg-[#f7edd2] py-2 font-semibold text-[#2a2418]"
+                    >
+                      {digit}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAssignBlank(null)}
+                  className="mt-3 w-full rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm"
                 >
                   Cancel
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmForfeit(true)}
-                className="rounded-md border border-[#3d4a44] px-4 py-2"
-              >
-                Forfeit
-              </button>
-            )}
-          </div>
-        </div>
-      ) : isPlayer ? (
-        <Rack
-          tiles={rackTiles.length > 0 ? rackTiles : (you?.rack ?? []).map((digit, index) => ({ index, digit }))}
-          selected={new Set()}
-          disabled
-          draggableTiles={room.status !== "finished"}
-          onToggle={() => {}}
-          onReorder={reorderRack}
-        />
-      ) : room.status === "active" ? (
-        <p className="text-center text-sm text-[#d7d1c4]">This room is full.</p>
-      ) : null}
-
-      {assignBlank ? (
-        <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 px-4">
-          <div className="w-full max-w-xs rounded-md border border-[#3d4a44] bg-[#1b2420] p-4">
-            <p className="mb-3 text-sm text-[#d7d1c4]">Choose a digit for this blank.</p>
-            <div className="grid grid-cols-5 gap-2">
-              {Array.from({ length: 10 }, (_, digit) => (
-                <button
-                  key={digit}
-                  type="button"
-                  onClick={() => placeTile(assignBlank.row, assignBlank.col, assignBlank.rackIndex, digit)}
-                  className="rounded-md bg-[#f7edd2] py-2 font-semibold text-[#2a2418]"
-                >
-                  {digit}
-                </button>
-              ))}
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setAssignBlank(null)}
-              className="mt-3 w-full rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : null}
+          ) : null}
 
-      {error ? <p className="text-center text-sm text-red-300">{error}</p> : null}
+          {error ? (
+            <p className="text-center text-sm text-red-300">{error}</p>
+          ) : null}
+        </div>
+        <aside className="flex min-w-0 flex-col gap-3">
+          <ScoreHistory
+            history={history}
+            guestId={guestId}
+            players={room.players}
+            status={room.status}
+            draft={
+              pending.length > 0
+                ? { digits: pending.map((p) => p.digit), score: draftScore }
+                : null
+            }
+          />
+          <GameChat code={code} enabled={isPlayer} />
+        </aside>
+      </div>
     </>
   );
 }
