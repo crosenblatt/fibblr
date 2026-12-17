@@ -112,3 +112,25 @@ button {
     mask-image: none;
   }
 }
+
+.your-turn-dot {
+  animation: your-turn-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes your-turn-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .your-turn-dot {
+    animation: none;
+  }
+}
