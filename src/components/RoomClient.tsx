@@ -167,7 +167,7 @@ function RoomView({
         Go back to lobby
       </Link>
 
-      <header className="flex flex-wrap items-center justify-between gap-3 pt-10 sm:pt-2">
+      <header className="flex flex-wrap items-center justify-between gap-3 pt-10">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">Room</h1>
         </div>
