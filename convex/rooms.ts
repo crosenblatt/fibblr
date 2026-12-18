@@ -71,6 +71,7 @@ function redact(room: Doc<"rooms">, guestId: string) {
     winnerGuestId: room.winnerGuestId,
     lastMove: room.lastMove,
     history: room.history ?? [],
+    previousGame: room.previousGame ?? null,
     you: room.players.find((p) => p.guestId === guestId) ?? null,
     players: room.players.map((p) => ({
       guestId: p.guestId,
@@ -109,10 +110,35 @@ async function deleteRoomAndScheduleCleanup(ctx: MutationCtx, room: Doc<"rooms">
   });
 }
 
+function roomLastActivityAt(room: Doc<"rooms">): number {
+  const historyAt = room.history?.at(-1)?.at ?? 0;
+  const finishedAt = typeof room.finishedAt === "number" ? room.finishedAt : 0;
+  return Math.max(
+    room.lastActivityAt ?? 0,
+    finishedAt,
+    historyAt,
+    room.createdAt,
+  );
+}
+
+function previousGameFromRoom(room: Doc<"rooms">) {
+  return {
+    finishedAt: room.finishedAt ?? Date.now(),
+    winnerGuestId: room.winnerGuestId,
+    endedBy: room.lastMove?.kind ?? ("play" as const),
+    players: room.players.map((player) => ({
+      guestId: player.guestId,
+      name: player.name,
+      score: player.score,
+    })),
+  };
+}
+
 function gamePatch(room: Doc<"rooms">, state: GameState) {
   return {
     ...fromState(state),
     history: appendHistory(room, state.lastMove),
+    lastActivityAt: Date.now(),
   };
 }
 
@@ -197,14 +223,12 @@ export const listMine = query({
         const room = await ctx.db.get("rooms", membership.roomId);
         if (!room) return null;
         const ownerId = room.ownerId ?? room.players[0]?.guestId;
-        const lastHistoryEntry = room.history?.at(-1);
         return {
           code: room.code,
           status: room.status,
           createdAt: room.createdAt,
           joinedAt: membership.joinedAt,
-          lastActivityAt:
-            room.finishedAt ?? lastHistoryEntry?.at ?? room.createdAt,
+          lastActivityAt: roomLastActivityAt(room),
           expiresAt: room.expiresAt ?? null,
           isOwner: ownerId === userId,
           yourTurn:
@@ -259,6 +283,7 @@ export const createRoom = mutation({
       lastSwapGuestId: null,
       winnerGuestId: null,
       lastMove: null,
+      lastActivityAt: now,
     });
     await ctx.db.insert("roomMembers", {
       roomId,
@@ -318,7 +343,10 @@ export const joinRoom = mutation({
       { guestId, name, score: 0, rack: [] },
     ];
     const started = startGame(players);
-    await ctx.db.patch(room._id, fromState(started));
+    await ctx.db.patch(room._id, {
+      ...fromState(started),
+      lastActivityAt: Date.now(),
+    });
     await ctx.db.insert("roomMembers", {
       roomId: room._id,
       userId,
@@ -426,6 +454,8 @@ export const rematch = mutation({
       finishedAt: null,
       expiresAt: null,
       history: [],
+      lastActivityAt: Date.now(),
+      previousGame: previousGameFromRoom(room),
     });
   },
 });

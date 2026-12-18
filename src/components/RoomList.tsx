@@ -144,7 +144,12 @@ function RoomCard({
         </div>
         <p className="mt-1 text-sm capitalize text-[#d7d1c4]">
           {room.status} · Last activity{" "}
-          {new Date(room.lastActivityAt).toLocaleDateString()}
+          {new Date(room.lastActivityAt).toLocaleString(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          })}
           {room.status === "finished" && room.expiresAt
             ? ` · Removes ${new Date(room.expiresAt).toLocaleTimeString([], {
                 hour: "numeric",

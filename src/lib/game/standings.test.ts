@@ -5,6 +5,7 @@ import {
   runningTotals,
   standingText,
   placementDigits,
+  sortPlacements,
   statusText,
   toneFor,
   type HistoryMove,
@@ -173,6 +174,14 @@ describe("placementDigits", () => {
         { row: 9, col: 10, digit: 5 },
       ]),
     ).toEqual([4, 5, 1]);
+  });
+  it("sorts placements into reading order", () => {
+    expect(
+      sortPlacements([
+        { row: 8, col: 9, digit: 3 },
+        { row: 5, col: 9, digit: 1 },
+      ]).map((p) => p.digit),
+    ).toEqual([1, 3]);
   });
   it("orders vertical plays top to bottom", () => {
     expect(

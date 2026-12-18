@@ -9,6 +9,7 @@ import {
   premiumAt,
 } from "./board";
 import { isDigit, isValidSequence } from "./fib";
+import { sortPlacements } from "./standings";
 import { createBag, fillRack, rackSum, removeFromRack, shuffle, type Rng } from "./tiles";
 import {
   BINGO_BONUS,
@@ -320,10 +321,18 @@ export function previewPlay(
   }
 
   let score = 0;
+  let scoredLine = false;
   for (const line of lines) {
     if (line.cells.length >= 2) {
       score += line.score;
+      scoredLine = true;
     }
+  }
+  // A one-tile opening covers the center but forms no 2-tile line. Score that
+  // tile once (both axes walk a length-1 line, so adding every line would double it).
+  if (!scoredLine && firstMove) {
+    const opening = lines.find((line) => line.cells.length === 1);
+    if (opening) score += opening.score;
   }
   if (placements.length === RACK_SIZE) score += BINGO_BONUS;
 
@@ -359,7 +368,7 @@ export function playMove(
   const lastMove: LastMove = {
     guestId,
     kind: "play",
-    placements,
+    placements: sortPlacements(placements),
     score: preview.score,
   };
   let next: GameState = {

@@ -37,30 +37,28 @@ export function MatchHistoryFeed() {
   const [paused, setPaused] = useState(false);
 
   const entries = history?.entries ?? [];
-  const shouldAutoScroll = entries.length > 3;
 
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller || !shouldAutoScroll) return;
-
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
+    if (!scroller) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (scroller.scrollHeight <= scroller.clientHeight) return;
 
     let frame = 0;
     const tick = () => {
-      if (!paused) {
-        scroller.scrollTop += 0.4;
-        // Duplicated list: wrap at halfway for a seamless loop.
-        const half = scroller.scrollHeight / 2;
-        if (half > 0 && scroller.scrollTop >= half) {
-          scroller.scrollTop -= half;
-        }
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      if (!paused && scroller.scrollTop < max) {
+        // Integer steps: some browsers (notably Edge) ignore fractional scrollTop,
+        // which made the old wrap-around loop hitch and restart.
+        scroller.scrollTop = Math.min(max, scroller.scrollTop + 1);
       }
-      frame = window.requestAnimationFrame(tick);
+      if (scroller.scrollTop < max) {
+        frame = window.requestAnimationFrame(tick);
+      }
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [paused, shouldAutoScroll, entries.length]);
+  }, [paused, entries.length]);
 
   if (history === undefined) {
     return (
@@ -72,7 +70,6 @@ export function MatchHistoryFeed() {
   }
 
   const { summary } = history;
-  const feedItems = shouldAutoScroll ? [...entries, ...entries] : entries;
 
   return (
     <section className="space-y-3">
@@ -103,9 +100,9 @@ export function MatchHistoryFeed() {
             onBlur={() => setPaused(false)}
           >
             <ul>
-              {feedItems.map((entry, index) => (
+              {entries.map((entry) => (
                 <li
-                  key={`${entry.id}-${index}`}
+                  key={entry.id}
                   className="flex items-center justify-between gap-3 border-b border-[#3d4a44]/70 px-4 py-3"
                 >
                   <div className="min-w-0">

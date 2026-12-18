@@ -57,6 +57,29 @@ export default defineSchema({
     winnerGuestId: v.union(v.string(), v.null()),
     lastMove: v.union(lastMoveValidator, v.null()),
     history: v.optional(v.array(historyEntryValidator)),
+    lastActivityAt: v.optional(v.number()),
+    previousGame: v.optional(
+      v.union(
+        v.null(),
+        v.object({
+          finishedAt: v.number(),
+          winnerGuestId: v.union(v.string(), v.null()),
+          endedBy: v.union(
+            v.literal("play"),
+            v.literal("pass"),
+            v.literal("swap"),
+            v.literal("forfeit"),
+          ),
+          players: v.array(
+            v.object({
+              guestId: v.string(),
+              name: v.string(),
+              score: v.number(),
+            }),
+          ),
+        }),
+      ),
+    ),
   })
     .index("by_code", ["code"])
     .index("by_status_and_expiresAt", ["status", "expiresAt"]),
