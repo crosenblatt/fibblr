@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "../../convex/_generated/api";
 import { Board } from "@/components/Board";
 import { Rack } from "@/components/Rack";
@@ -311,9 +311,11 @@ function PlayArea({
   const you = room.you ?? null;
   const isPlayer = Boolean(you);
   const yourTurn = room.status === "active" && room.turnGuestId === guestId;
+  const canPlan = isPlayer && room.status === "active" && !swapMode;
   const usedRack = new Set(pending.map((p) => p.rackIndex));
   const rackSignature = you?.rack.join(",") ?? "";
-  const moveKey = `${room.turnGuestId}:${room.lastMove?.guestId ?? ""}:${room.lastMove?.kind ?? ""}:${room.lastMove?.score ?? 0}`;
+  const boardSignature = room.board.map((digit) => digit ?? ".").join(",");
+  const actionKey = `${room.status}:${room.lastMove?.guestId ?? ""}:${room.lastMove?.kind ?? ""}:${room.lastMove?.score ?? 0}:${boardSignature}`;
 
   useEffect(() => {
     const n = you?.rack.length ?? 0;
@@ -324,16 +326,48 @@ function PlayArea({
     });
   }, [rackSignature]);
 
+  const boardHadTiles = useRef(room.board.some((digit) => digit !== null));
+  const prevActionKey = useRef<string | null>(null);
+
   useEffect(() => {
-    setPending([]);
-    setAssignBlank(null);
-    setSelectedRack(null);
-    setSelectedPending(null);
-    setSwapMode(false);
-    setSwapSelected(new Set());
-    setConfirmForfeit(false);
-    setError(null);
-  }, [moveKey, setError]);
+    const previous = prevActionKey.current;
+    const actionChanged = previous !== actionKey;
+    prevActionKey.current = actionKey;
+
+    if (actionChanged) {
+      setAssignBlank(null);
+      setSelectedRack(null);
+      setSelectedPending(null);
+      setSwapMode(false);
+      setSwapSelected(new Set());
+      setConfirmForfeit(false);
+      setError(null);
+    }
+
+    const lastMove = room.lastMove;
+    const boardEmpty = room.board.every((digit) => digit === null);
+    const rematchReset = boardHadTiles.current && boardEmpty && !lastMove;
+    boardHadTiles.current = !boardEmpty;
+
+    // Keep an off-turn plan while waiting, and after the opponent moves if the
+    // tiles still fit. Drop it after your own action, a rematch, or game end.
+    if (room.status !== "active" || rematchReset) {
+      setPending([]);
+      return;
+    }
+    if (actionChanged && previous !== null && lastMove?.guestId === guestId) {
+      setPending([]);
+      return;
+    }
+    setPending((current) =>
+      current.filter((tile) => {
+        if (room.board[idx(tile.row, tile.col)] !== null) return false;
+        const rackDigit = you?.rack[tile.rackIndex];
+        if (rackDigit === undefined) return false;
+        return tile.blank ? isBlankTile(rackDigit) : rackDigit === tile.digit;
+      }),
+    );
+  }, [actionKey, guestId, rackSignature, room.board, room.lastMove, room.status, setError, you?.rack]);
 
   const rackTiles = useMemo(() => {
     const remaining =
@@ -360,8 +394,9 @@ function PlayArea({
   }, [room.board, room.blanks, pending]);
 
   function toggleRack(index: number) {
-    if (!yourTurn) return;
+    if (!canPlan && !swapMode) return;
     if (swapMode) {
+      if (!yourTurn) return;
       setSwapSelected((prev) => {
         const next = new Set(prev);
         if (next.has(index)) next.delete(index);
@@ -375,7 +410,7 @@ function PlayArea({
   }
 
   function onPendingClick(row: number, col: number) {
-    if (!yourTurn || swapMode) return;
+    if (!canPlan) return;
     if (
       selectedPending &&
       selectedPending.row === row &&
@@ -412,7 +447,7 @@ function PlayArea({
   }
 
   function placeTile(row: number, col: number, rackIndex: number, assigned?: number) {
-    if (!yourTurn || swapMode || !you) return;
+    if (!canPlan || !you) return;
     if (room.board[idx(row, col)] !== null) return;
     const rackDigit = you.rack[rackIndex];
     if (rackDigit === undefined) return;
@@ -450,7 +485,7 @@ function PlayArea({
   }
 
   function dropOnBoard(row: number, col: number, payload: TileDrag) {
-    if (!yourTurn || swapMode || !you) return;
+    if (!canPlan || !you) return;
     if (room.board[idx(row, col)] !== null) return;
     setSelectedPending(null);
     if (payload.source === "pending") {
@@ -719,11 +754,10 @@ function PlayArea({
               lastTone={lastTone}
               badges={badges}
               canPlace={
-                yourTurn &&
-                !swapMode &&
-                (selectedRack !== null || selectedPending !== null)
+                canPlan && (selectedRack !== null || selectedPending !== null)
               }
-              canDrop={yourTurn && !swapMode}
+              canDrop={canPlan}
+              mutedPending={!yourTurn}
               onPlace={placeOnBoard}
               onDropTile={dropOnBoard}
               onPendingClick={onPendingClick}
@@ -749,8 +783,9 @@ function PlayArea({
                         ? new Set([selectedRack])
                         : new Set()
                   }
-                  disabled={!yourTurn}
-                  draggableTiles={yourTurn && !swapMode}
+                  disabled={false}
+                  muted={!yourTurn}
+                  draggableTiles={canPlan}
                   onToggle={toggleRack}
                   onDropPending={(payload) =>
                     removePending(payload.fromRow, payload.fromCol)
@@ -801,7 +836,7 @@ function PlayArea({
                 </button>
                 <button
                   type="button"
-                  disabled={!yourTurn || (pending.length === 0 && !assignBlank)}
+                  disabled={!canPlan || (pending.length === 0 && !assignBlank)}
                   onClick={undoPlacements}
                   className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
                 >
