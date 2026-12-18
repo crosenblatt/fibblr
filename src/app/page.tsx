@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { MatchHistoryFeed } from "@/components/MatchHistoryFeed";
 import { RoomList } from "@/components/RoomList";
+import { WhatsNew } from "@/components/WhatsNew";
 import { getSavedName, saveName } from "@/lib/guest";
 
 function useSavedName() {
@@ -69,6 +70,7 @@ function HomeClient() {
           Number tiles, Fibonacci words
         </p>
         <h1 className="text-5xl font-semibold tracking-tight">Fibblr</h1>
+        <WhatsNew />
         <p className="text-base leading-7 text-[#d7d1c4]">
           Play on a 15×15 Scrabble board with digits 0–9. A legal word is a
           Fibonacci sequence of 3 or more tiles, wrapping with modulo 10. A

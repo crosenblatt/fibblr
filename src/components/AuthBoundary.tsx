@@ -9,6 +9,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import { TurnTitle } from "@/components/TurnTitle";
+import { WhatsNew } from "@/components/WhatsNew";
 
 function authErrorMessage(error: string): string {
   switch (error) {
@@ -48,6 +49,7 @@ function SignInScreen() {
           Number tiles, Fibonacci words
         </p>
         <h1 className="text-5xl font-semibold tracking-tight">Fibblr</h1>
+        <WhatsNew />
         <p className="leading-7 text-[#d7d1c4]">
           Sign in to create a game, invite a friend, and keep your session
           secure across refreshes.
