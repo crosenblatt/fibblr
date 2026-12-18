@@ -8,6 +8,7 @@ import {
 import { useConvexAuth, useQuery } from "convex/react";
 import { useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
+import { TurnTitle } from "@/components/TurnTitle";
 
 function authErrorMessage(error: string): string {
   switch (error) {
@@ -117,6 +118,7 @@ export function AuthBoundary({ children }: { children: ReactNode }) {
   return (
     <>
       <AccountStatus />
+      <TurnTitle />
       {children}
     </>
   );
