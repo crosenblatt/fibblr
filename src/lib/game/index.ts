@@ -24,3 +24,4 @@ export { premiumAt, emptyBoard, emptyBlanks, idx, inBounds, getDigit, boardHasTi
 export { isFibSequence, isDigit, isValidSequence } from "./fib";
 export { createBag, shuffle, fillRack, removeFromRack, rackSum, isBlankTile, sortRackTiles } from "./tiles";
 export { previewPlay, playMove, passMove, swapMove, forfeitMove, startGame, newBag } from "./move";
+export { placementDigits, sortPlacements } from "./standings";

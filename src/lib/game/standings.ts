@@ -12,6 +12,13 @@ export type HistoryMove = {
 
 export type Tone = "you" | "opp";
 
+/** Left-to-right, then top-to-bottom — the order tiles appear in a sequence. */
+export function sortPlacements<T extends { row: number; col: number }>(
+  placements: T[],
+): T[] {
+  return [...placements].sort((a, b) => a.row - b.row || a.col - b.col);
+}
+
 /**
  * Digits of newly placed tiles in board reading order. Placements are stored
  * in the order the player clicked them, so sort before showing a sequence.
@@ -19,7 +26,7 @@ export type Tone = "you" | "opp";
 export function placementDigits(
   placements: { row: number; col: number; digit: number }[],
 ): number[] {
-  return [...placements].sort((a, b) => a.row - b.row || a.col - b.col).map((p) => p.digit);
+  return sortPlacements(placements).map((p) => p.digit);
 }
 
 /**

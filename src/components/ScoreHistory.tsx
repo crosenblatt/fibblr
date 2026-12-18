@@ -8,6 +8,40 @@ export type Draft = {
   score: number | null;
 };
 
+export type PreviousGame = {
+  finishedAt: number;
+  winnerGuestId: string | null;
+  endedBy: "play" | "pass" | "swap" | "forfeit";
+  players: { guestId: string; name: string; score: number }[];
+};
+
+function previousGameSummary(previousGame: PreviousGame, guestId: string): string {
+  const you = previousGame.players.find((player) => player.guestId === guestId);
+  const opponent = previousGame.players.find((player) => player.guestId !== guestId);
+  const yourScore = you?.score ?? previousGame.players[0]?.score ?? 0;
+  const theirScore = opponent?.score ?? previousGame.players[1]?.score ?? 0;
+  const opponentName = opponent?.name ?? "Opponent";
+  const forfeit = previousGame.endedBy === "forfeit" ? " by forfeit" : "";
+  if (previousGame.winnerGuestId === null) {
+    return `Last game ended in a draw, ${yourScore}–${theirScore}.`;
+  }
+  if (you && previousGame.winnerGuestId === you.guestId) {
+    return `Last game: you won ${yourScore}–${theirScore}${forfeit}.`;
+  }
+  if (you) {
+    return `Last game: ${opponentName} won ${theirScore}–${yourScore}${forfeit}.`;
+  }
+  const winner = previousGame.players.find(
+    (player) => player.guestId === previousGame.winnerGuestId,
+  );
+  return winner
+    ? `Last game: ${winner.name} won ${winner.score}–${
+        previousGame.players.find((player) => player.guestId !== winner.guestId)
+          ?.score ?? 0
+      }${forfeit}.`
+    : `Last game ended ${yourScore}–${theirScore}.`;
+}
+
 function Chips({
   digits,
   draft = false,
@@ -82,12 +116,14 @@ export function ScoreHistory({
   players,
   status,
   draft,
+  previousGame,
 }: {
   history: HistoryEntry[];
   guestId: string;
   players: { guestId: string; score: number }[];
   status: string;
   draft: Draft | null;
+  previousGame?: PreviousGame | null;
 }) {
   // Totals are reconstructed from current scores, which only match the sum of
   // plays while the game is running (finished games add rack adjustments).
@@ -122,7 +158,7 @@ export function ScoreHistory({
             caption={draft.score !== null ? "preview" : "not valid yet"}
           />
         ) : null}
-        {entries.length === 0 && !draft ? (
+        {entries.length === 0 && !draft && !previousGame ? (
           <li className="px-4 py-3 text-[#d7d1c4]">No plays yet.</li>
         ) : (
           entries.map(({ entry, total, index }) => {
@@ -167,6 +203,18 @@ export function ScoreHistory({
             );
           })
         )}
+        {previousGame ? (
+          <Row
+            tone="you"
+            who="Previous game"
+            body={
+              <span className="text-[#f4efe4]">
+                {previousGameSummary(previousGame, guestId)}
+              </span>
+            }
+            points="result"
+          />
+        ) : null}
       </ol>
     </section>
   );

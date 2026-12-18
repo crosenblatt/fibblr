@@ -54,6 +54,23 @@ describe("previewPlay", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("scores a one-tile opening on the center star", () => {
+    const result = previewPlay(emptyBoard(), [{ row: 7, col: 7, digit: 5 }]);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      // Face value 5, center is a double-word square.
+      expect(result.score).toBe(10);
+    }
+  });
+
+  it("scores a blank one-tile opening as 0", () => {
+    const result = previewPlay(emptyBoard(), [
+      { row: 7, col: 7, digit: 8, blank: true },
+    ]);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.score).toBe(0);
+  });
+
   it("doubles the word on the center star", () => {
     const result = previewPlay(emptyBoard(), place([1, 1, 2], 6));
     expect(result.ok).toBe(true);
@@ -150,6 +167,29 @@ describe("playMove", () => {
     expect(result.state.players[0]!.score).toBe(8);
     expect(result.state.board[idx(7, 7)]).toBe(1);
     expect(result.state.players[0]!.rack).toHaveLength(7);
+    expect(result.state.lastMove?.placements.map((p) => p.digit)).toEqual([
+      1, 1, 2,
+    ]);
+  });
+
+  it("stores last-move tiles in board order, not click order", () => {
+    let state = startGame(players(), seeded());
+    state = withRack(state, "a", [2, 1, 1, 4, 5, 6, 7]);
+    const result = playMove(
+      state,
+      "a",
+      [
+        { row: 7, col: 8, digit: 2 },
+        { row: 7, col: 6, digit: 1 },
+        { row: 7, col: 7, digit: 1 },
+      ],
+      seeded(2),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.lastMove?.placements.map((p) => p.digit)).toEqual([
+      1, 1, 2,
+    ]);
   });
 
   it("rejects playing tiles that are not on the rack", () => {

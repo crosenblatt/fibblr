@@ -949,6 +949,7 @@ function PlayArea({
             guestId={guestId}
             players={room.players}
             status={room.status}
+            previousGame={room.previousGame}
             draft={
               pending.length > 0
                 ? {
