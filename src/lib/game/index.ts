@@ -19,9 +19,12 @@ export type {
   Line,
   PlayResult,
   EngineResult,
+  ScoreBreakdown,
+  ScoreLineExplain,
+  ScoreTileExplain,
 } from "./types";
 export { premiumAt, emptyBoard, emptyBlanks, idx, inBounds, getDigit, boardHasTiles } from "./board";
 export { isFibSequence, isDigit, isValidSequence } from "./fib";
 export { createBag, shuffle, fillRack, removeFromRack, rackSum, isBlankTile, sortRackTiles } from "./tiles";
-export { previewPlay, playMove, passMove, swapMove, forfeitMove, startGame, newBag } from "./move";
+export { previewPlay, explainPlay, playMove, passMove, swapMove, forfeitMove, startGame, newBag } from "./move";
 export { placementDigits, sortPlacements } from "./standings";

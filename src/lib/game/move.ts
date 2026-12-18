@@ -25,6 +25,9 @@ import {
   type Placement,
   type PlayResult,
   type PlayerState,
+  type ScoreBreakdown,
+  type ScoreLineExplain,
+  type ScoreTileExplain,
 } from "./types";
 
 export type { Rng } from "./tiles";
@@ -147,6 +150,71 @@ function scoreLine(
     sum += value;
   }
   return sum * wordMult;
+}
+
+function explainLine(
+  cells: Cell[],
+  newKeys: Set<string>,
+  blanks: boolean[],
+): ScoreLineExplain {
+  const tiles: ScoreTileExplain[] = [];
+  let sum = 0;
+  let wordMult = 1;
+  const wordPremiums: ScoreLineExplain["wordPremiums"] = [];
+  for (const cell of cells) {
+    const key = `${cell.row},${cell.col}`;
+    const blank = blanks[idx(cell.row, cell.col)] === true;
+    const face = blank ? 0 : cell.digit;
+    let letterMult: 1 | 2 | 3 = 1;
+    let premium: ScoreTileExplain["premium"] = null;
+    if (newKeys.has(key)) {
+      const square = premiumAt(cell.row, cell.col);
+      if (square === "dl") {
+        letterMult = 2;
+        premium = "2L";
+      } else if (square === "tl") {
+        letterMult = 3;
+        premium = "3L";
+      } else if (square === "dw" || square === "center") {
+        wordMult *= 2;
+        wordPremiums.push({ row: cell.row, col: cell.col, label: "2X" });
+      } else if (square === "tw") {
+        wordMult *= 3;
+        wordPremiums.push({ row: cell.row, col: cell.col, label: "3X" });
+      }
+    }
+    const value = face * letterMult;
+    tiles.push({
+      row: cell.row,
+      col: cell.col,
+      digit: cell.digit,
+      blank,
+      face,
+      letterMult,
+      value,
+      premium,
+    });
+    sum += value;
+  }
+  return {
+    digits: cells.map((cell) => cell.digit),
+    tiles,
+    sum,
+    wordMult,
+    wordPremiums,
+    score: sum * wordMult,
+  };
+}
+
+function scoringLines(
+  lines: Line[],
+  firstMove: boolean,
+): Line[] {
+  const formed = lines.filter((line) => line.cells.length >= 2);
+  if (formed.length > 0) return formed;
+  if (!firstMove) return [];
+  const opening = lines.find((line) => line.cells.length === 1);
+  return opening ? [opening] : [];
 }
 
 function collectLines(
@@ -337,6 +405,27 @@ export function previewPlay(
   if (placements.length === RACK_SIZE) score += BINGO_BONUS;
 
   return { ok: true, score, lines, board: applied.board, blanks: nextBlanks };
+}
+
+/** Reconstruct how a legal play's score was calculated from the board before it. */
+export function explainPlay(
+  board: (number | null)[],
+  placements: Placement[],
+  blanks: boolean[] = emptyBlanks(),
+): ScoreBreakdown | null {
+  const preview = previewPlay(board, placements, blanks);
+  if (!preview.ok) return null;
+  const firstMove = !boardHasTiles(board);
+  const newKeys = new Set(placements.map((p) => `${p.row},${p.col}`));
+  const lines = scoringLines(preview.lines, firstMove).map((line) =>
+    explainLine(line.cells, newKeys, preview.blanks),
+  );
+  const bingo = placements.length === RACK_SIZE ? BINGO_BONUS : 0;
+  return {
+    lines,
+    bingo,
+    total: preview.score,
+  };
 }
 
 export function playMove(

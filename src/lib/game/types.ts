@@ -66,6 +66,32 @@ export type Line = {
   score: number;
 };
 
+export type ScoreTileExplain = {
+  row: number;
+  col: number;
+  digit: number;
+  blank: boolean;
+  face: number;
+  letterMult: 1 | 2 | 3;
+  value: number;
+  premium: "2L" | "3L" | null;
+};
+
+export type ScoreLineExplain = {
+  digits: number[];
+  tiles: ScoreTileExplain[];
+  sum: number;
+  wordMult: number;
+  wordPremiums: { row: number; col: number; label: "2X" | "3X" }[];
+  score: number;
+};
+
+export type ScoreBreakdown = {
+  lines: ScoreLineExplain[];
+  bingo: number;
+  total: number;
+};
+
 export type PlayResult = {
   state: GameState;
   score: number;
