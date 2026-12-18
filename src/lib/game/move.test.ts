@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyBoard, idx } from "./board";
-import { playMove, previewPlay, startGame, passMove, swapMove, forfeitMove } from "./move";
+import { explainPlay, playMove, previewPlay, startGame, passMove, swapMove, forfeitMove } from "./move";
 import type { GameState, Placement, PlayerState } from "./types";
 import { BLANK, BINGO_BONUS } from "./types";
 
@@ -69,6 +69,27 @@ describe("previewPlay", () => {
     ]);
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.score).toBe(0);
+  });
+
+  it("explains a one-tile center opening as a doubled sequence", () => {
+    const explained = explainPlay(emptyBoard(), [{ row: 7, col: 7, digit: 3 }]);
+    expect(explained).not.toBeNull();
+    expect(explained!.total).toBe(6);
+    expect(explained!.lines).toHaveLength(1);
+    expect(explained!.lines[0]!.sum).toBe(3);
+    expect(explained!.lines[0]!.wordMult).toBe(2);
+    expect(explained!.lines[0]!.wordPremiums[0]?.label).toBe("2X");
+  });
+
+  it("explains an extension without reusing the center double", () => {
+    const first = previewPlay(emptyBoard(), place([1, 1, 2], 6));
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const explained = explainPlay(first.board, [{ row: 7, col: 9, digit: 3 }], first.blanks);
+    expect(explained).not.toBeNull();
+    expect(explained!.total).toBe(7);
+    expect(explained!.lines[0]!.digits).toEqual([1, 1, 2, 3]);
+    expect(explained!.lines[0]!.wordMult).toBe(1);
   });
 
   it("doubles the word on the center star", () => {

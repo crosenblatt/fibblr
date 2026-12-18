@@ -1,3 +1,15 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  emptyBlanks,
+  emptyBoard,
+  explainPlay,
+  previewPlay,
+  type Placement,
+  type ScoreBreakdown,
+  type ScoreLineExplain,
+} from "@/lib/game";
 import { placementDigits, runningTotals, toneFor, type HistoryMove } from "@/lib/game/standings";
 
 type HistoryEntry = HistoryMove & { name: string; at: number };
@@ -6,6 +18,7 @@ export type Draft = {
   digits: number[];
   /** Score of the draft, or null while it is not a valid play. */
   score: number | null;
+  placements?: Placement[];
 };
 
 export type PreviousGame = {
@@ -42,6 +55,37 @@ function previousGameSummary(previousGame: PreviousGame, guestId: string): strin
     : `Last game ended ${yourScore}–${theirScore}.`;
 }
 
+function tileTerm(tile: ScoreLineExplain["tiles"][number]): string {
+  const face = tile.blank ? "blank 0" : String(tile.face);
+  if (tile.letterMult === 1) return face;
+  return `${face}×${tile.letterMult} (${tile.premium})`;
+}
+
+function lineSummary(line: ScoreLineExplain): string {
+  const tiles = line.tiles.map(tileTerm).join(" + ");
+  if (line.wordMult === 1) return `${tiles} = ${line.score}`;
+  const premiums = line.wordPremiums.map((premium) => premium.label).join(" × ");
+  return `${tiles} = ${line.sum}, then ${premiums} → ${line.score}`;
+}
+
+function BreakdownBox({ breakdown }: { breakdown: ScoreBreakdown }) {
+  return (
+    <div className="mt-2 rounded-md border border-[#3d4a44] bg-[#1a241f] px-3 py-2 text-[12px] leading-5 text-[#d7d1c4]">
+      {breakdown.lines.map((line, index) => (
+        <p key={`${line.digits.join("-")}-${index}`}>
+          <span className="font-medium text-[#f4efe4]">
+            {line.digits.join("-")}
+          </span>
+          {": "}
+          {lineSummary(line)}
+        </p>
+      ))}
+      {breakdown.bingo > 0 ? <p>All 7 tiles: +{breakdown.bingo}</p> : null}
+      <p className="font-medium text-[#c8b48a]">Total {breakdown.total}</p>
+    </div>
+  );
+}
+
 function Chips({
   digits,
   draft = false,
@@ -72,6 +116,9 @@ function Row({
   points,
   caption,
   draft = false,
+  expanded = false,
+  onToggle,
+  breakdown,
 }: {
   tone: "you" | "opp";
   who: string;
@@ -79,35 +126,78 @@ function Row({
   points: string;
   caption?: string | null;
   draft?: boolean;
+  expanded?: boolean;
+  onToggle?: () => void;
+  breakdown?: ScoreBreakdown | null;
 }) {
+  const clickable = Boolean(onToggle && breakdown);
   return (
     <li
-      className={`grid grid-cols-[6px_1fr_auto] items-center gap-3 border-b border-[#26332d] px-4 py-3 last:border-b-0 ${
+      className={`border-b border-[#26332d] px-4 py-3 last:border-b-0 ${
         draft
           ? "bg-[#1a241f] outline-1 -outline-offset-4 outline-[#c8b48a] outline-dashed"
           : ""
       }`}
     >
-      <span
-        aria-hidden
-        className={`h-full min-h-8 rounded ${tone === "you" ? "bg-[#c8b48a]" : "bg-[#7fb5a3]"}`}
-      />
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <span className="truncate text-[13px] text-[#cfc9bb]">{who}</span>
-        {body}
-      </div>
-      <div className="text-right tabular-nums">
-        <div
-          className={`font-bold ${points.startsWith("+") ? "text-2xl" : "text-base"} leading-none`}
-        >
-          {points}
+      <div
+        role={clickable ? "button" : undefined}
+        tabIndex={clickable ? 0 : undefined}
+        onClick={clickable ? onToggle : undefined}
+        onKeyDown={
+          clickable
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onToggle?.();
+                }
+              }
+            : undefined
+        }
+        className={`grid grid-cols-[6px_1fr_auto] items-center gap-3 ${
+          clickable ? "cursor-pointer" : ""
+        }`}
+      >
+        <span
+          aria-hidden
+          className={`h-full min-h-8 rounded ${tone === "you" ? "bg-[#c8b48a]" : "bg-[#7fb5a3]"}`}
+        />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="truncate text-[13px] text-[#cfc9bb]">{who}</span>
+          {body}
         </div>
-        {caption ? (
-          <div className="mt-1 text-[11px] text-[#b9b3a5]">{caption}</div>
-        ) : null}
+        <div className="text-right tabular-nums">
+          <div
+            className={`font-bold ${points.startsWith("+") ? "text-2xl" : "text-base"} leading-none`}
+          >
+            {points}
+          </div>
+          {caption ? (
+            <div className="mt-1 text-[11px] text-[#b9b3a5]">{caption}</div>
+          ) : null}
+        </div>
       </div>
+      {expanded && breakdown ? <BreakdownBox breakdown={breakdown} /> : null}
     </li>
   );
+}
+
+function replayBreakdowns(history: HistoryEntry[]): (ScoreBreakdown | null)[] {
+  let board = emptyBoard();
+  let blanks = emptyBlanks();
+  let trustworthy = true;
+  return history.map((entry) => {
+    if (entry.kind !== "play") return null;
+    if (!trustworthy) return null;
+    const explained = explainPlay(board, entry.placements, blanks);
+    const preview = previewPlay(board, entry.placements, blanks);
+    if (!explained || !preview.ok || explained.total !== entry.score) {
+      trustworthy = false;
+      return null;
+    }
+    board = preview.board;
+    blanks = preview.blanks;
+    return explained;
+  });
 }
 
 export function ScoreHistory({
@@ -117,6 +207,8 @@ export function ScoreHistory({
   status,
   draft,
   previousGame,
+  board,
+  blanks,
 }: {
   history: HistoryEntry[];
   guestId: string;
@@ -124,7 +216,16 @@ export function ScoreHistory({
   status: string;
   draft: Draft | null;
   previousGame?: PreviousGame | null;
+  board: (number | null)[];
+  blanks: boolean[];
 }) {
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const playBreakdowns = useMemo(() => replayBreakdowns(history), [history]);
+  const draftBreakdown = useMemo(() => {
+    if (!draft?.placements || draft.score === null) return null;
+    return explainPlay(board, draft.placements, blanks);
+  }, [board, blanks, draft]);
+
   // Totals are reconstructed from current scores, which only match the sum of
   // plays while the game is running (finished games add rack adjustments).
   const totals =
@@ -138,8 +239,13 @@ export function ScoreHistory({
     entry,
     index: i,
     total: totals?.[i] ?? null,
+    breakdown: playBreakdowns[i] ?? null,
   }));
   entries.reverse();
+
+  function toggle(key: string) {
+    setOpenKey((current) => (current === key ? null : key));
+  }
 
   return (
     <section className="flex max-h-[28rem] min-h-40 flex-col rounded-[10px] border border-[#3d4a44] bg-[#121916]">
@@ -155,13 +261,16 @@ export function ScoreHistory({
             who="You (draft)"
             body={<Chips draft digits={draft.digits} />}
             points={draft.score !== null ? `+${draft.score}` : "—"}
-            caption={draft.score !== null ? "preview" : "not valid yet"}
+            caption={draft.score !== null ? "preview · click for scoring" : "not valid yet"}
+            expanded={openKey === "draft"}
+            onToggle={draftBreakdown ? () => toggle("draft") : undefined}
+            breakdown={draftBreakdown}
           />
         ) : null}
         {entries.length === 0 && !draft && !previousGame ? (
           <li className="px-4 py-3 text-[#d7d1c4]">No plays yet.</li>
         ) : (
-          entries.map(({ entry, total, index }) => {
+          entries.map(({ entry, total, index, breakdown }) => {
             const who = entry.guestId === guestId ? "You" : entry.name;
             const tone = toneFor(players, guestId, entry.guestId);
             const caption = total === null ? null : `total ${total}`;
@@ -175,7 +284,14 @@ export function ScoreHistory({
                   who={who}
                   body={<Chips digits={digits} />}
                   points={`+${entry.score}`}
-                  caption={caption}
+                  caption={
+                    breakdown
+                      ? `${caption ? `${caption} · ` : ""}click for scoring`
+                      : caption
+                  }
+                  expanded={openKey === key}
+                  onToggle={breakdown ? () => toggle(key) : undefined}
+                  breakdown={breakdown}
                 />
               );
             }

@@ -985,12 +985,20 @@ function PlayArea({
             players={room.players}
             status={room.status}
             previousGame={room.previousGame}
+            board={room.board}
+            blanks={room.blanks ?? []}
             draft={
               pending.length > 0
                 ? {
                     // Board order (reading order), not the order tiles were placed.
                     digits: placementDigits(pending),
                     score: draftScore,
+                    placements: pending.map(({ row, col, digit, blank }) => ({
+                      row,
+                      col,
+                      digit,
+                      blank,
+                    })),
                   }
                 : null
             }
