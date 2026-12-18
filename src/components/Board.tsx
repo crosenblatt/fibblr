@@ -51,6 +51,8 @@ type Props = {
   badges?: CellBadge[];
   canPlace: boolean;
   canDrop: boolean;
+  /** Gray out unsubmitted draft tiles, used while planning off-turn. */
+  mutedPending?: boolean;
   onPlace: (row: number, col: number) => void;
   onDropTile: (row: number, col: number, payload: TileDrag) => void;
   onPendingClick: (row: number, col: number) => void;
@@ -67,6 +69,7 @@ export function Board({
   badges = [],
   canPlace,
   canDrop,
+  mutedPending = false,
   onPlace,
   onDropTile,
   onPendingClick,
@@ -191,7 +194,8 @@ export function Board({
                 digit={digit}
                 blank={isBlank}
                 lastPlay={isLast && ghost === undefined}
-                draft={ghost !== undefined}
+                draft={ghost !== undefined && !mutedPending}
+                muted={mutedPending && ghost !== undefined}
                 tone={
                   ghost !== undefined
                     ? "you"

@@ -8,6 +8,8 @@ type Props = {
   tiles: Tile[];
   selected: Set<number>;
   disabled: boolean;
+  /** Gray out tiles without blocking drag or click, used while planning off-turn. */
+  muted?: boolean;
   draggableTiles?: boolean;
   /** Total rack size; tiles currently on the board leave dashed empty slots. */
   slots?: number;
@@ -22,6 +24,7 @@ export function Rack({
   tiles,
   selected,
   disabled,
+  muted = false,
   draggableTiles = false,
   slots,
   onToggle,
@@ -144,7 +147,7 @@ export function Rack({
                   : "cursor-pointer"
             } ${selected.has(tile.index) ? "-translate-y-1 ring-2 ring-[#c8b48a]" : ""}`}
           >
-            <TileFace digit={tile.digit} size="rack" muted={disabled} />
+            <TileFace digit={tile.digit} size="rack" muted={disabled || muted} />
           </button>
         </div>
       ))}
