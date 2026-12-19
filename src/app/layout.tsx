@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { ThemeScript } from "@/components/ThemeScript";
 import { ConvexClientProvider } from "./ConvexClientProvider";
 import "./globals.css";
 
@@ -27,9 +28,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="default"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#1b2420] text-[#f4efe4]">
+      <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
+        <ThemeScript />
         <ConvexClientProvider>{children}</ConvexClientProvider>
       </body>
     </html>

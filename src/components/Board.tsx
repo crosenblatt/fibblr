@@ -95,7 +95,7 @@ export function Board({
 
   return (
     <div
-      className="inline-grid gap-px rounded-md bg-[#7a6240] p-1"
+      className="inline-grid gap-px rounded-md bg-[var(--board-edge)] p-1"
       style={{ gridTemplateColumns: "repeat(15, minmax(0, 1fr))" }}
       onDragOver={(event) => {
         if (!canDrop || !peekTileDrag()) return;
@@ -172,11 +172,11 @@ export function Board({
               if (!payload) return;
               onDropTile(row, col, payload);
             }}
-            className={`board-cell relative flex cursor-pointer items-center justify-center text-[10px] font-semibold sm:text-xs ${premiumClass[visualPremium]} ${
+            className={`board-cell relative flex cursor-pointer items-center justify-center text-[10px] font-semibold text-[var(--board-ink)] sm:text-xs ${premiumClass[visualPremium]} ${
               ghost !== undefined
                 ? selectedPending?.row === row && selectedPending?.col === col
-                  ? "ring-2 ring-[#c8b48a] ring-inset"
-                  : "ring-2 ring-[#1b2420] ring-inset"
+                  ? "ring-2 ring-[var(--accent)] ring-inset"
+                  : "ring-2 ring-[var(--background)] ring-inset"
                 : ""
             } ${isDropTarget ? "drop-target-cell" : ""}`}
             aria-label={`Row ${row + 1} column ${col + 1}${isLast ? ", last play" : ""}${
@@ -216,8 +216,8 @@ export function Board({
                 aria-hidden
                 className={`pointer-events-none absolute z-[3] rounded-full px-1 text-[9px] leading-4 font-bold whitespace-nowrap shadow sm:px-1.5 sm:text-xs ${
                   badge.kind === "draft"
-                    ? "-right-1.5 -bottom-2.5 bg-[#c8b48a] text-[#1b2420] sm:-right-2 sm:-bottom-3"
-                    : `-top-2.5 -right-1.5 sm:-top-3 sm:-right-2 ${lastTone === "opp" ? "bg-[#7fb5a3]" : "bg-[#c8b48a]"} text-[#10241d]`
+                    ? "-right-1.5 -bottom-2.5 bg-[var(--accent)] text-[var(--accent-ink)] sm:-right-2 sm:-bottom-3"
+                    : `-top-2.5 -right-1.5 sm:-top-3 sm:-right-2 ${lastTone === "opp" ? "bg-[var(--opp)]" : "bg-[var(--accent)]"} text-[var(--accent-ink)]`
                 }`}
               >
                 {badge.text}

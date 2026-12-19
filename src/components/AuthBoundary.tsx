@@ -6,6 +6,7 @@ import {
   useSignInWithGoogle,
 } from "@convex-dev/auth/methods/google/react";
 import { useConvexAuth, useQuery } from "convex/react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import { TurnTitle } from "@/components/TurnTitle";
@@ -45,12 +46,12 @@ function SignInScreen() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 py-16">
       <div className="space-y-3">
-        <p className="text-sm tracking-[0.2em] text-[#c8b48a] uppercase">
+        <p className="text-sm tracking-[0.2em] text-[var(--accent)] uppercase">
           Number tiles, Fibonacci words
         </p>
         <h1 className="text-5xl font-semibold tracking-tight">Fibblr</h1>
         <WhatsNew />
-        <p className="leading-7 text-[#d7d1c4]">
+        <p className="leading-7 text-[var(--muted)]">
           Sign in to create a game, invite a friend, and keep your session
           secure across refreshes.
         </p>
@@ -59,7 +60,7 @@ function SignInScreen() {
         type="button"
         disabled={pending}
         onClick={() => void onSignIn()}
-        className="flex items-center justify-center gap-3 rounded-md bg-[#fffaf0] px-4 py-3 font-medium text-[#1a1612] shadow-sm hover:bg-white disabled:opacity-60"
+        className="flex items-center justify-center gap-3 rounded-md bg-[var(--tile)] px-4 py-3 font-medium text-[var(--tile-ink)] shadow-sm hover:bg-white disabled:opacity-60"
       >
         <span aria-hidden className="text-lg font-semibold">
           G
@@ -86,15 +87,21 @@ function AccountStatus() {
   }
 
   return (
-    <div className="fixed top-3 right-3 z-50 flex items-center gap-2 rounded-md border border-[#3d4a44] bg-[#121916]/95 px-2 py-1.5 text-xs shadow-md backdrop-blur">
-      <span className="max-w-32 truncate text-[#d7d1c4]">
+    <div className="fixed top-3 right-3 z-50 flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)]/95 px-2 py-1.5 text-xs shadow-md backdrop-blur">
+      <span className="max-w-32 truncate text-[var(--muted)]">
         {currentUser?.name ?? "Signed in"}
       </span>
+      <Link
+        href="/settings"
+        className="rounded border border-[var(--border)] px-2 py-1 hover:bg-[var(--background)]"
+      >
+        Settings
+      </Link>
       <button
         type="button"
         disabled={pending}
         onClick={() => void onSignOut()}
-        className="rounded border border-[#3d4a44] px-2 py-1 hover:bg-[#1b2420] disabled:opacity-50"
+        className="rounded border border-[var(--border)] px-2 py-1 hover:bg-[var(--background)] disabled:opacity-50"
       >
         {pending ? "Signing out…" : "Sign out"}
       </button>
@@ -107,7 +114,7 @@ export function AuthBoundary({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <main className="flex flex-1 items-center justify-center p-8 text-[#d7d1c4]">
+      <main className="flex flex-1 items-center justify-center p-8 text-[var(--muted)]">
         Restoring session…
       </main>
     );

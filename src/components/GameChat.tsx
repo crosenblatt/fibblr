@@ -40,40 +40,40 @@ export function GameChat({
   }
 
   return (
-    <section className="flex min-h-48 flex-1 flex-col rounded-md border border-[#3d4a44] bg-[#121916]">
-      <h2 className="border-b border-[#3d4a44] px-3 py-2 text-sm font-medium text-[#c8b48a]">
+    <section className="flex min-h-48 flex-1 flex-col rounded-md border border-[var(--border)] bg-[var(--surface)]">
+      <h2 className="border-b border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--accent)]">
         Chat
       </h2>
       <div className="flex max-h-56 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2 text-sm">
         {!enabled ? (
-          <p className="text-[#d7d1c4]">Join the game to chat.</p>
+          <p className="text-[var(--muted)]">Join the game to chat.</p>
         ) : messages === undefined ? (
-          <p className="text-[#d7d1c4]">Loading…</p>
+          <p className="text-[var(--muted)]">Loading…</p>
         ) : messages.length === 0 ? (
-          <p className="text-[#d7d1c4]">No messages yet.</p>
+          <p className="text-[var(--muted)]">No messages yet.</p>
         ) : (
           messages.map((message) => (
             <p key={message._id}>
-              <span className="text-[#c8b48a]">{message.name}: </span>
+              <span className="text-[var(--accent)]">{message.name}: </span>
               <span className="whitespace-pre-wrap break-words">{message.text}</span>
             </p>
           ))
         )}
         <div ref={bottom} />
       </div>
-      <form onSubmit={onSend} className="flex gap-2 border-t border-[#3d4a44] p-2">
+      <form onSubmit={onSend} className="flex gap-2 border-t border-[var(--border)] p-2">
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
           disabled={!enabled}
           maxLength={240}
           placeholder="Message"
-          className="min-w-0 flex-1 rounded-md border border-[#3d4a44] bg-[#1b2420] px-2 py-1.5 text-sm outline-none focus:border-[#c8b48a] disabled:opacity-40"
+          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm outline-none focus:border-[var(--accent)] disabled:opacity-40"
         />
         <button
           type="submit"
           disabled={!enabled || text.trim().length === 0}
-          className="rounded-md bg-[#c8b48a] px-3 py-1.5 text-sm font-medium text-[#1b2420] disabled:opacity-40"
+          className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[var(--accent-ink)] disabled:opacity-40"
         >
           Send
         </button>

@@ -96,7 +96,7 @@ export function Rack({
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-16 flex-wrap justify-center gap-1.5 rounded-md border border-dashed border-[#3d4a44] px-2 py-3 sm:gap-2 sm:px-4"
+      className="relative flex min-h-16 flex-wrap justify-center gap-1.5 rounded-md border border-dashed border-[var(--border)] px-2 py-3 sm:gap-2 sm:px-4"
       onDragOver={(event) => {
         if (!onDropPending && !onReorder) return;
         acceptDrop(event);
@@ -145,7 +145,7 @@ export function Rack({
                 : canDrag
                   ? "cursor-grab active:cursor-grabbing"
                   : "cursor-pointer"
-            } ${selected.has(tile.index) ? "-translate-y-1 ring-2 ring-[#c8b48a]" : ""}`}
+            } ${selected.has(tile.index) ? "-translate-y-1 ring-2 ring-[var(--accent)]" : ""}`}
           >
             <TileFace digit={tile.digit} size="rack" muted={disabled || muted} />
           </button>
@@ -157,7 +157,7 @@ export function Rack({
           <div
             key={`empty-${i}`}
             aria-hidden
-            className="h-12 w-10 rounded-[3px] border border-dashed border-[#3d4a44]"
+            className="h-12 w-10 rounded-[3px] border border-dashed border-[var(--border)]"
           />
         ),
       )}

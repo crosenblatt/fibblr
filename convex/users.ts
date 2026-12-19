@@ -1,7 +1,8 @@
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { v } from "convex/values";
-import { internalMutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { requireUserId } from "./authHelpers";
+import schema, { userSettingsValidator } from "./schema";
 
 const googleMethod = v.object({
   name: v.literal("google"),
@@ -53,8 +54,19 @@ export const updateGoogleUser = internalMutation({
 
 export const current = query({
   args: {},
+  returns: v.union(schema.doc("users"), v.null()),
   handler: async (ctx) => {
     const userId = await requireUserId(ctx);
     return await ctx.db.get("users", userId);
+  },
+});
+
+export const updateSettings = mutation({
+  args: userSettingsValidator.fields,
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    await ctx.db.patch(userId, { settings: args });
+    return null;
   },
 });

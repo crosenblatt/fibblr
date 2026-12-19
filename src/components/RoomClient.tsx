@@ -12,6 +12,7 @@ import { ScoreHistory } from "@/components/ScoreHistory";
 import { Scoreboard } from "@/components/Scoreboard";
 import type { CellBadge } from "@/components/Board";
 import { getSavedName, saveName } from "@/lib/guest";
+import { normalizeSettings } from "@/lib/settings";
 import { idx, isBlankTile, previewPlay, shuffle, sortRackTiles, type Placement } from "@/lib/game";
 import type { TileDrag } from "@/lib/drag";
 import {
@@ -73,10 +74,10 @@ export function RoomClient({ code }: { code: string }) {
     return (
       <main className="mx-auto flex max-w-lg flex-1 flex-col justify-center gap-3 px-6">
         <h1 className="text-2xl font-semibold">Room not found</h1>
-        <p className="text-[#d7d1c4]">
+        <p className="text-[var(--muted)]">
           The link is wrong or the room creator deleted it.
         </p>
-        <Link className="text-[#c8b48a] underline" href="/">
+        <Link className="text-[var(--accent)] underline" href="/">
           View your rooms
         </Link>
       </main>
@@ -95,6 +96,7 @@ export function RoomClient({ code }: { code: string }) {
       copied={copied}
       onJoin={onJoin}
       copyLink={copyLink}
+      autoSortTiles={normalizeSettings(currentUser?.settings).autoSortTiles}
     />
   );
 }
@@ -112,6 +114,7 @@ function RoomView({
   copied,
   onJoin,
   copyLink,
+  autoSortTiles,
 }: {
   code: string;
   guestId: string;
@@ -123,6 +126,7 @@ function RoomView({
   copied: boolean;
   onJoin: (event: React.FormEvent) => void;
   copyLink: () => void;
+  autoSortTiles: boolean;
 }) {
   const you = room.you ?? null;
   const isPlayer = Boolean(you);
@@ -161,7 +165,7 @@ function RoomView({
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6">
       <Link
         href="/"
-        className="fixed top-3 left-3 z-50 inline-flex items-center gap-2 rounded-md border border-[#c8b48a] bg-[#121916]/95 px-3 py-2 text-sm font-semibold text-[#c8b48a] shadow-md backdrop-blur hover:bg-[#1b2420]"
+        className="fixed top-3 left-3 z-50 inline-flex items-center gap-2 rounded-md border border-[var(--accent)] bg-[var(--surface)]/95 px-3 py-2 text-sm font-semibold text-[var(--accent)] shadow-md backdrop-blur hover:bg-[var(--background)]"
       >
         <span aria-hidden>←</span>
         Go back to lobby
@@ -171,12 +175,12 @@ function RoomView({
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">Room</h1>
         </div>
-        <div className="flex items-center gap-2 text-sm text-[#d7d1c4]">
+        <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
           <span>Persistent room</span>
           <button
             type="button"
             onClick={copyLink}
-            className="rounded-md border border-[#3d4a44] px-3 py-1.5 hover:bg-[#121916]"
+            className="rounded-md border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--surface)]"
           >
             {copied ? "Copied" : "Copy invite link"}
           </button>
@@ -194,7 +198,7 @@ function RoomView({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded-md border border-[#3d4a44] px-3 py-1.5"
+                  className="rounded-md border border-[var(--border)] px-3 py-1.5"
                 >
                   Cancel
                 </button>
@@ -203,7 +207,7 @@ function RoomView({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="rounded-md border border-[#3d4a44] px-3 py-1.5 text-red-300"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-red-300"
               >
                 Delete room
               </button>
@@ -219,12 +223,12 @@ function RoomView({
             onChange={(event) => setName(event.target.value)}
             required
             maxLength={24}
-            className="flex-1 rounded-md border border-[#3d4a44] bg-[#121916] px-3 py-2"
+            className="flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
             placeholder="Your name"
           />
           <button
             type="submit"
-            className="rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420]"
+            className="rounded-md bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)]"
           >
             Join game
           </button>
@@ -232,13 +236,13 @@ function RoomView({
       ) : null}
 
       {room.status === "lobby" && isPlayer ? (
-        <p className="text-sm text-[#d7d1c4]">
+        <p className="text-sm text-[var(--muted)]">
           Share the invite link. The game starts when a second player joins.
         </p>
       ) : null}
 
       {room.status === "finished" ? (
-        <div className="flex flex-col gap-3 rounded-md bg-[#121916] px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-md bg-[var(--surface)] px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p>
             Game over.{" "}
             {room.lastMove?.kind === "forfeit"
@@ -256,7 +260,7 @@ function RoomView({
               type="button"
               disabled={rematching}
               onClick={() => void onRematch()}
-              className="shrink-0 rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] hover:bg-[#dcc59a] disabled:opacity-60"
+              className="shrink-0 rounded-md bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
               {rematching ? "Starting…" : "Rematch"}
             </button>
@@ -270,6 +274,7 @@ function RoomView({
         room={room}
         error={error}
         setError={setError}
+        autoSortTiles={autoSortTiles}
       />
     </main>
   );
@@ -281,12 +286,14 @@ function PlayArea({
   room,
   error,
   setError,
+  autoSortTiles,
 }: {
   code: string;
   guestId: string;
   room: RoomData;
   error: string | null;
   setError: (value: string | null) => void;
+  autoSortTiles: boolean;
 }) {
   const [pending, setPending] = useState<Pending[]>([]);
   const [selectedRack, setSelectedRack] = useState<number | null>(null);
@@ -317,14 +324,22 @@ function PlayArea({
   const boardSignature = room.board.map((digit) => digit ?? ".").join(",");
   const actionKey = `${room.status}:${room.lastMove?.guestId ?? ""}:${room.lastMove?.kind ?? ""}:${room.lastMove?.score ?? 0}:${boardSignature}`;
 
+  const autoSortedOnLoad = useRef(false);
+
   useEffect(() => {
-    const n = you?.rack.length ?? 0;
+    const rack = you?.rack ?? [];
+    const n = rack.length;
     setRackOrder((prev) => {
       const valid = prev.filter((i) => i < n);
       const missing = Array.from({ length: n }, (_, i) => i).filter((i) => !valid.includes(i));
-      return [...valid, ...missing];
+      const next = [...valid, ...missing];
+      if (!autoSortTiles || autoSortedOnLoad.current || n === 0) return next;
+      autoSortedOnLoad.current = true;
+      return sortRackTiles(rack.map((digit, index) => ({ index, digit }))).map(
+        (tile) => tile.index,
+      );
     });
-  }, [rackSignature]);
+  }, [autoSortTiles, rackSignature, you?.rack]);
 
   const boardHadTiles = useRef(room.board.some((digit) => digit !== null));
   const prevActionKey = useRef<string | null>(null);
@@ -725,12 +740,12 @@ function PlayArea({
             <div className="flex flex-col gap-1">
               <p
                 key={`${lastMove?.guestId}-${lastMove?.kind}-${lastMove?.score}-${room.turnGuestId}`}
-                className="turn-banner rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm"
+                className="turn-banner rounded-md border border-[var(--accent)] bg-[var(--surface)] px-3 py-2 text-sm"
               >
                 {banner}
               </p>
-              <details className="text-sm text-[#d7d1c4]">
-                <summary className="w-fit cursor-pointer py-1 text-[#c8b48a]">
+              <details className="text-sm text-[var(--muted)]">
+                <summary className="w-fit cursor-pointer py-1 text-[var(--accent)]">
                   How to play
                 </summary>
                 <p className="pb-1">
@@ -767,7 +782,7 @@ function PlayArea({
           {isPlayer && room.status === "active" ? (
             <div className="flex flex-col items-center gap-4">
               {swapMode ? (
-                <p className="rounded-md border border-[#c8b48a] bg-[#121916] px-3 py-2 text-sm text-[#c8b48a]">
+                <p className="rounded-md border border-[var(--accent)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--accent)]">
                   Swap mode: click one or more rack tiles to select them, then
                   confirm to discard and draw replacements. This uses your turn.
                 </p>
@@ -797,7 +812,7 @@ function PlayArea({
                     type="button"
                     disabled={rackTiles.length < 2 || swapMode}
                     onClick={sortVisibleRack}
-                    className="min-h-11 rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
+                    className="min-h-11 rounded-md border border-[var(--border)] px-3 py-2 text-sm disabled:opacity-40"
                   >
                     Sort rack
                   </button>
@@ -805,16 +820,16 @@ function PlayArea({
                     type="button"
                     disabled={rackTiles.length < 2 || swapMode}
                     onClick={shuffleVisibleRack}
-                    className="min-h-11 rounded-md border border-[#3d4a44] px-3 py-2 text-sm disabled:opacity-40"
+                    className="min-h-11 rounded-md border border-[var(--border)] px-3 py-2 text-sm disabled:opacity-40"
                   >
                     Shuffle rack
                   </button>
                 </div>
               </div>
-              <div className="flex w-full flex-col items-center gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-[#3d4a44] max-sm:bg-[#1b2420]/95 max-sm:px-4 max-sm:pt-2 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:backdrop-blur">
+              <div className="flex w-full flex-col items-center gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-[var(--border)] max-sm:bg-[var(--background)]/95 max-sm:px-4 max-sm:pt-2 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:backdrop-blur">
                 {pending.length > 0 ? (
                   <div className="flex w-full max-w-md flex-col items-center gap-1">
-                    <p className="rounded-md bg-[#121916] px-3 py-2 text-base font-medium text-[#c8b48a]">
+                    <p className="rounded-md bg-[var(--surface)] px-3 py-2 text-base font-medium text-[var(--accent)]">
                       Current score: {preview?.ok ? preview.score : "—"}
                     </p>
                     {preview && !preview.ok ? (
@@ -827,7 +842,7 @@ function PlayArea({
                   type="button"
                   disabled={!canSubmit()}
                   onClick={onSubmit}
-                  className="col-span-2 min-h-12 rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] disabled:opacity-40 sm:col-auto sm:min-h-0"
+                  className="col-span-2 min-h-12 rounded-md bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)] disabled:opacity-40 sm:col-auto sm:min-h-0"
                 >
                   Submit
                   {preview?.ok ? ` +${preview.score}` : ""}
@@ -839,7 +854,7 @@ function PlayArea({
                   type="button"
                   disabled={!canPlan || (pending.length === 0 && !assignBlank)}
                   onClick={undoPlacements}
-                  className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
+                  className="min-h-11 rounded-md border border-[var(--border)] px-4 py-2 disabled:opacity-40"
                 >
                   Recall Tiles
                 </button>
@@ -847,7 +862,7 @@ function PlayArea({
                   type="button"
                   disabled={!yourTurn || pending.length > 0}
                   onClick={onPass}
-                  className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2 disabled:opacity-40"
+                  className="min-h-11 rounded-md border border-[var(--border)] px-4 py-2 disabled:opacity-40"
                 >
                   Pass
                 </button>
@@ -875,8 +890,8 @@ function PlayArea({
                   }}
                   className={`min-h-11 rounded-md border px-4 py-2 disabled:opacity-40 ${
                     swapMode
-                      ? "border-[#c8b48a] text-[#c8b48a]"
-                      : "border-[#3d4a44]"
+                      ? "border-[var(--accent)] text-[var(--accent)]"
+                      : "border-[var(--border)]"
                   }`}
                 >
                   {swapMode ? "Cancel swap" : "Swap"}
@@ -886,7 +901,7 @@ function PlayArea({
                     type="button"
                     disabled={swapSelected.size === 0}
                     onClick={() => void onSwap()}
-                    className="col-span-2 min-h-11 rounded-md bg-[#c8b48a] px-4 py-2 font-medium text-[#1b2420] disabled:opacity-40 sm:col-auto sm:min-h-0"
+                    className="col-span-2 min-h-11 rounded-md bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)] disabled:opacity-40 sm:col-auto sm:min-h-0"
                   >
                     Confirm swap ({swapSelected.size})
                   </button>
@@ -903,7 +918,7 @@ function PlayArea({
                     <button
                       type="button"
                       onClick={() => setConfirmForfeit(false)}
-                      className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2"
+                      className="min-h-11 rounded-md border border-[var(--border)] px-4 py-2"
                     >
                       Cancel
                     </button>
@@ -912,7 +927,7 @@ function PlayArea({
                   <button
                     type="button"
                     onClick={() => setConfirmForfeit(true)}
-                    className="min-h-11 rounded-md border border-[#3d4a44] px-4 py-2"
+                    className="min-h-11 rounded-md border border-[var(--border)] px-4 py-2"
                   >
                     Forfeit
                   </button>
@@ -935,15 +950,15 @@ function PlayArea({
               onReorder={reorderRack}
             />
           ) : room.status === "active" ? (
-            <p className="text-center text-sm text-[#d7d1c4]">
+            <p className="text-center text-sm text-[var(--muted)]">
               This room is full.
             </p>
           ) : null}
 
           {assignBlank ? (
             <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 px-4">
-              <div className="w-full max-w-xs rounded-md border border-[#3d4a44] bg-[#1b2420] p-4">
-                <p className="mb-3 text-sm text-[#d7d1c4]">
+              <div className="w-full max-w-xs rounded-md border border-[var(--border)] bg-[var(--background)] p-4">
+                <p className="mb-3 text-sm text-[var(--muted)]">
                   Choose a digit for this blank.
                 </p>
                 <div className="grid grid-cols-5 gap-2">
@@ -959,7 +974,7 @@ function PlayArea({
                           digit,
                         )
                       }
-                      className="rounded-md bg-[#f7edd2] py-2 font-semibold text-[#2a2418]"
+                      className="rounded-md bg-[var(--tile)] py-2 font-semibold text-[var(--tile-ink)]"
                     >
                       {digit}
                     </button>
@@ -968,7 +983,7 @@ function PlayArea({
                 <button
                   type="button"
                   onClick={() => setAssignBlank(null)}
-                  className="mt-3 w-full rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm"
+                  className="mt-3 w-full rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
                 >
                   Cancel
                 </button>
