@@ -66,12 +66,12 @@ function HomeClient() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-6 py-16">
       <div className="space-y-3 pt-8">
-        <p className="text-sm tracking-[0.2em] text-[#c8b48a] uppercase">
+        <p className="text-sm tracking-[0.2em] text-[var(--accent)] uppercase">
           Number tiles, Fibonacci words
         </p>
         <h1 className="text-5xl font-semibold tracking-tight">Fibblr</h1>
         <WhatsNew />
-        <p className="text-base leading-7 text-[#d7d1c4]">
+        <p className="text-base leading-7 text-[var(--muted)]">
           Play on a 15×15 Scrabble board with digits 0–9. A legal word is a
           Fibonacci sequence of 3 or more tiles, wrapping with modulo 10. A
           two-tile play is legal if the digits differ by exactly 1 (9 and 0
@@ -84,10 +84,10 @@ function HomeClient() {
 
       <MatchHistoryFeed />
 
-      <section className="grid gap-6 rounded-lg border border-[#3d4a44] bg-[#121916] p-5 sm:grid-cols-[1fr_auto] sm:items-end">
+      <section className="grid gap-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:grid-cols-[1fr_auto] sm:items-end">
         <form onSubmit={onCreate} className="contents">
           <div className="flex flex-col gap-2">
-            <label className="text-sm text-[#c8b48a]" htmlFor="name">
+            <label className="text-sm text-[var(--accent)]" htmlFor="name">
               Your player name
             </label>
             <input
@@ -96,14 +96,14 @@ function HomeClient() {
               onChange={(event) => setName(event.target.value)}
               maxLength={24}
               required
-              className="rounded-md border border-[#3d4a44] bg-[#1b2420] px-3 py-2 text-[#f4efe4] outline-none focus:border-[#c8b48a]"
+              className="rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--foreground)] outline-none focus:border-[var(--accent)]"
               placeholder="Ada"
             />
           </div>
           <button
             type="submit"
             disabled={pending || rooms === undefined || atRoomLimit}
-            className="rounded-md bg-[#c8b48a] px-4 py-2.5 font-medium text-[#1b2420] hover:bg-[#dcc59a] disabled:opacity-60"
+            className="rounded-md bg-[var(--accent)] px-4 py-2.5 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-60"
           >
             {pending ? "Creating…" : "Create room"}
           </button>
@@ -121,18 +121,18 @@ function HomeClient() {
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-semibold">Your rooms</h2>
-            <p className="text-sm text-[#d7d1c4]">
+            <p className="text-sm text-[var(--muted)]">
               Rooms you created or joined. {rooms?.length ?? 0}/10 memberships used.
             </p>
           </div>
         </div>
 
         {rooms === undefined ? (
-          <p className="rounded-md border border-[#3d4a44] p-4 text-[#d7d1c4]">
+          <p className="rounded-md border border-[var(--border)] p-4 text-[var(--muted)]">
             Loading rooms…
           </p>
         ) : rooms.length === 0 ? (
-          <p className="rounded-md border border-dashed border-[#3d4a44] p-6 text-center text-[#d7d1c4]">
+          <p className="rounded-md border border-dashed border-[var(--border)] p-6 text-center text-[var(--muted)]">
             You haven’t created or joined any rooms yet.
           </p>
         ) : (

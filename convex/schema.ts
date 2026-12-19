@@ -1,6 +1,19 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+export const colorModeValidator = v.union(
+  v.literal("default"),
+  v.literal("dark"),
+  v.literal("high-contrast"),
+  v.literal("deuteranopia"),
+  v.literal("tritanopia"),
+);
+
+export const userSettingsValidator = v.object({
+  autoSortTiles: v.boolean(),
+  colorMode: colorModeValidator,
+});
+
 export const playerValidator = v.object({
   guestId: v.string(),
   name: v.string(),
@@ -34,6 +47,7 @@ export default defineSchema({
     picture: v.optional(v.string()),
     createdAt: v.number(),
     lastSignInAt: v.number(),
+    settings: v.optional(userSettingsValidator),
   }),
   rooms: defineTable({
     code: v.string(),

@@ -65,15 +65,15 @@ function RoomGroup({
       {title ? (
         <h3
           className={`flex items-center gap-2 text-sm font-semibold tracking-[0.15em] uppercase ${
-            accent ? "text-[#e6d3a4]" : "text-[#9aa59e]"
+            accent ? "text-[var(--accent-soft)]" : "text-[var(--faint)]"
           }`}
         >
           {title}
           <span
             className={`rounded-full px-2 py-0.5 text-xs tracking-normal ${
               accent
-                ? "bg-[#c8b48a] text-[#1b2420]"
-                : "border border-[#3d4a44] text-[#9aa59e]"
+                ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                : "border border-[var(--border)] text-[var(--faint)]"
             }`}
           >
             {count}
@@ -101,48 +101,48 @@ function RoomCard({
     <li
       className={`relative flex flex-col gap-3 overflow-hidden rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between ${
         highlighted
-          ? "your-turn-card border-[#c8b48a] bg-[#242a1f] pl-5 shadow-[0_0_0_1px_rgba(200,180,138,0.35),0_0_24px_rgba(200,180,138,0.18)]"
-          : "border-[#3d4a44] bg-[#121916]"
+          ? "your-turn-card border-[var(--accent)] bg-[var(--turn-card)] pl-5 shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent)_35%,transparent),0_0_24px_color-mix(in_srgb,var(--accent)_18%,transparent)]"
+          : "border-[var(--border)] bg-[var(--surface)]"
       }`}
     >
       {highlighted ? (
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 w-1.5 bg-[#c8b48a]"
+          className="absolute inset-y-0 left-0 w-1.5 bg-[var(--accent)]"
         />
       ) : null}
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/room/${room.code}`}
-            className={`font-medium hover:text-[#c8b48a] ${
-              highlighted ? "text-lg text-[#f4efe4]" : "text-[#f4efe4]"
+            className={`font-medium hover:text-[var(--accent)] ${
+              highlighted ? "text-lg text-[var(--foreground)]" : "text-[var(--foreground)]"
             }`}
           >
             {room.players.length > 1
               ? room.players.join(" vs ")
               : "Waiting for opponent"}
           </Link>
-          <span className="rounded-full border border-[#3d4a44] px-2 py-0.5 text-xs text-[#c8b48a]">
+          <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--accent)]">
             {room.isOwner ? "Created by you" : "Joined"}
           </span>
           {room.status === "active" && room.turnPlayerName ? (
             highlighted ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8b48a] bg-[#c8b48a] px-2.5 py-0.5 text-xs font-semibold text-[#1b2420]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent-ink)]">
                 <span
                   aria-hidden="true"
-                  className="your-turn-dot h-2 w-2 rounded-full bg-[#1b2420]"
+                  className="your-turn-dot h-2 w-2 rounded-full bg-[var(--background)]"
                 />
                 Your turn
               </span>
             ) : (
-              <span className="rounded-full border border-[#3d4a44] px-2 py-0.5 text-xs font-semibold text-[#d7d1c4]">
+              <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-xs font-semibold text-[var(--muted)]">
                 {`${room.turnPlayerName}'s turn`}
               </span>
             )
           ) : null}
         </div>
-        <p className="mt-1 text-sm capitalize text-[#d7d1c4]">
+        <p className="mt-1 text-sm capitalize text-[var(--muted)]">
           {room.status} · Last activity{" "}
           {new Date(room.lastActivityAt).toLocaleString(undefined, {
             month: "short",
@@ -163,8 +163,8 @@ function RoomCard({
           href={`/room/${room.code}`}
           className={
             highlighted
-              ? "rounded-md bg-[#e6d3a4] px-4 py-2 text-sm font-semibold text-[#1b2420] shadow hover:bg-[#f0e0b6]"
-              : "rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm font-medium text-[#f4efe4] hover:border-[#c8b48a]"
+              ? "rounded-md bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] shadow hover:bg-[var(--accent-soft)]"
+              : "rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:border-[var(--accent)]"
           }
         >
           {highlighted ? "Play now" : "Open"}
@@ -183,7 +183,7 @@ function RoomCard({
               <button
                 type="button"
                 onClick={() => onRequestDelete(null)}
-                className="rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
               >
                 Cancel
               </button>
@@ -192,7 +192,7 @@ function RoomCard({
             <button
               type="button"
               onClick={() => onRequestDelete(room.code)}
-              className="rounded-md border border-[#3d4a44] px-3 py-1.5 text-sm text-[#d7d1c4]"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--muted)]"
             >
               Delete
             </button>

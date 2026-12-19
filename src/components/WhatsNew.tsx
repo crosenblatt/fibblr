@@ -51,7 +51,7 @@ export function WhatsNew() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-fit rounded-md border border-[#c8b48a] px-3 py-1.5 text-sm font-medium text-[#c8b48a] hover:bg-[#1b2420]"
+        className="w-fit rounded-md border border-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[var(--accent)] hover:bg-[var(--background)]"
       >
         What&apos;s new?
       </button>
@@ -64,7 +64,7 @@ export function WhatsNew() {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="max-h-[min(44rem,calc(100vh-2.5rem))] w-full max-w-lg overflow-y-auto rounded-lg border border-[#3d4a44] bg-[#121916] p-5 shadow-xl"
+            className="max-h-[min(44rem,calc(100vh-2.5rem))] w-full max-w-lg overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -74,15 +74,15 @@ export function WhatsNew() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-md border border-[#3d4a44] px-2 py-1 text-sm text-[#d7d1c4] hover:border-[#c8b48a]"
+                className="rounded-md border border-[var(--border)] px-2 py-1 text-sm text-[var(--muted)] hover:border-[var(--accent)]"
               >
                 Close
               </button>
             </div>
-            <div className="mt-4 space-y-4 text-sm leading-6 text-[#d7d1c4]">
+            <div className="mt-4 space-y-4 text-sm leading-6 text-[var(--muted)]">
               {UPDATES.map((section) => (
                 <section key={section.title}>
-                  <h3 className="font-semibold text-[#f4efe4]">{section.title}</h3>
+                  <h3 className="font-semibold text-[var(--foreground)]">{section.title}</h3>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
                     {section.items.map((item) => (
                       <li key={item}>{item}</li>
@@ -90,7 +90,7 @@ export function WhatsNew() {
                   </ul>
                 </section>
               ))}
-              <p className="border-t border-[#3d4a44] pt-4 text-[#f4efe4]">
+              <p className="border-t border-[var(--border)] pt-4 text-[var(--foreground)]">
                 Thanks to Abode for the substantial UI improvements earlier
                 today, including the redesigned scoring, move highlights, and
                 home-page turn display.

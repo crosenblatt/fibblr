@@ -70,10 +70,10 @@ function lineSummary(line: ScoreLineExplain): string {
 
 function BreakdownBox({ breakdown }: { breakdown: ScoreBreakdown }) {
   return (
-    <div className="mt-2 rounded-md border border-[#3d4a44] bg-[#1a241f] px-3 py-2 text-[12px] leading-5 text-[#d7d1c4]">
+    <div className="mt-2 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-[12px] leading-5 text-[var(--muted)]">
       {breakdown.lines.map((line, index) => (
         <p key={`${line.digits.join("-")}-${index}`}>
-          <span className="font-medium text-[#f4efe4]">
+          <span className="font-medium text-[var(--foreground)]">
             {line.digits.join("-")}
           </span>
           {": "}
@@ -81,7 +81,7 @@ function BreakdownBox({ breakdown }: { breakdown: ScoreBreakdown }) {
         </p>
       ))}
       {breakdown.bingo > 0 ? <p>All 7 tiles: +{breakdown.bingo}</p> : null}
-      <p className="font-medium text-[#c8b48a]">Total {breakdown.total}</p>
+      <p className="font-medium text-[var(--accent)]">Total {breakdown.total}</p>
     </div>
   );
 }
@@ -98,8 +98,8 @@ function Chips({
       {digits.map((digit, i) => (
         <span
           key={i}
-          className={`flex h-7 w-6 items-center justify-center rounded-[3px] text-sm font-bold text-[#1a1612] ${
-            draft ? "bg-[#fff3c9]" : "bg-[#fffaf0]"
+          className={`flex h-7 w-6 items-center justify-center rounded-[3px] text-sm font-bold text-[var(--tile-ink)] ${
+            draft ? "bg-[var(--tile-draft)]" : "bg-[var(--tile)]"
           }`}
         >
           {digit}
@@ -133,9 +133,9 @@ function Row({
   const clickable = Boolean(onToggle && breakdown);
   return (
     <li
-      className={`border-b border-[#26332d] px-4 py-3 last:border-b-0 ${
+      className={`border-b border-[var(--divider)] px-4 py-3 last:border-b-0 ${
         draft
-          ? "bg-[#1a241f] outline-1 -outline-offset-4 outline-[#c8b48a] outline-dashed"
+          ? "bg-[var(--surface-raised)] outline-1 -outline-offset-4 outline-[var(--accent)] outline-dashed"
           : ""
       }`}
     >
@@ -159,10 +159,10 @@ function Row({
       >
         <span
           aria-hidden
-          className={`h-full min-h-8 rounded ${tone === "you" ? "bg-[#c8b48a]" : "bg-[#7fb5a3]"}`}
+          className={`h-full min-h-8 rounded ${tone === "you" ? "bg-[var(--accent)]" : "bg-[var(--opp)]"}`}
         />
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="truncate text-[13px] text-[#cfc9bb]">{who}</span>
+          <span className="truncate text-[13px] text-[var(--muted-3)]">{who}</span>
           {body}
         </div>
         <div className="text-right tabular-nums">
@@ -172,7 +172,7 @@ function Row({
             {points}
           </div>
           {caption ? (
-            <div className="mt-1 text-[11px] text-[#b9b3a5]">{caption}</div>
+            <div className="mt-1 text-[11px] text-[var(--muted-2)]">{caption}</div>
           ) : null}
         </div>
       </div>
@@ -248,10 +248,10 @@ export function ScoreHistory({
   }
 
   return (
-    <section className="flex max-h-[28rem] min-h-40 flex-col rounded-[10px] border border-[#3d4a44] bg-[#121916]">
-      <h2 className="flex items-center justify-between border-b border-[#3d4a44] px-4 py-3 text-sm font-semibold text-[#c8b48a]">
+    <section className="flex max-h-[28rem] min-h-40 flex-col rounded-[10px] border border-[var(--border)] bg-[var(--surface)]">
+      <h2 className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3 text-sm font-semibold text-[var(--accent)]">
         <span>Move log</span>
-        <span className="text-xs font-normal text-[#b9b3a5]">newest first</span>
+        <span className="text-xs font-normal text-[var(--muted-2)]">newest first</span>
       </h2>
       <ol className="flex-1 overflow-y-auto text-sm">
         {draft ? (
@@ -268,7 +268,7 @@ export function ScoreHistory({
           />
         ) : null}
         {entries.length === 0 && !draft && !previousGame ? (
-          <li className="px-4 py-3 text-[#d7d1c4]">No plays yet.</li>
+          <li className="px-4 py-3 text-[var(--muted)]">No plays yet.</li>
         ) : (
           entries.map(({ entry, total, index, breakdown }) => {
             const who = entry.guestId === guestId ? "You" : entry.name;
@@ -312,7 +312,7 @@ export function ScoreHistory({
                 key={key}
                 tone={tone}
                 who={who}
-                body={<span className="text-[#f4efe4]">{verb}</span>}
+                body={<span className="text-[var(--foreground)]">{verb}</span>}
                 points={short}
                 caption={caption}
               />
@@ -324,7 +324,7 @@ export function ScoreHistory({
             tone="you"
             who="Previous game"
             body={
-              <span className="text-[#f4efe4]">
+              <span className="text-[var(--foreground)]">
                 {previousGameSummary(previousGame, guestId)}
               </span>
             }

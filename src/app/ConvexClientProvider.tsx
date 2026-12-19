@@ -5,6 +5,7 @@ import { ConvexReactClient } from "convex/react";
 import { type ReactNode, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { AuthBoundary } from "@/components/AuthBoundary";
+import { ThemeSync } from "@/components/ThemeSync";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
 
@@ -19,9 +20,9 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
   if (!client) {
     return (
       <div className="flex min-h-full flex-1 items-center justify-center p-8 text-center">
-        <p className="max-w-md text-sm text-[#d7d1c4]">
-          Set <code className="font-mono text-[#c8b48a]">NEXT_PUBLIC_CONVEX_URL</code> after
-          running <code className="font-mono text-[#c8b48a]">npx convex dev</code>, then
+        <p className="max-w-md text-sm text-[var(--muted)]">
+          Set <code className="font-mono text-[var(--accent)]">NEXT_PUBLIC_CONVEX_URL</code> after
+          running <code className="font-mono text-[var(--accent)]">npx convex dev</code>, then
           restart the app.
         </p>
       </div>
@@ -37,6 +38,7 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
         isAuthenticated: api.auth.isAuthenticated,
       }}
     >
+      <ThemeSync />
       <AuthBoundary>{children}</AuthBoundary>
     </ConvexAuthProvider>
   );

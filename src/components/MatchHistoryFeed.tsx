@@ -20,9 +20,9 @@ function resultLabel(result: "win" | "loss" | "draw"): string {
 }
 
 function resultClass(result: "win" | "loss" | "draw"): string {
-  if (result === "win") return "text-emerald-300";
-  if (result === "loss") return "text-red-300";
-  return "text-[#d7d1c4]";
+  if (result === "win") return "text-[var(--you)]";
+  if (result === "loss") return "text-[var(--opp)]";
+  return "text-[var(--muted)]";
 }
 
 function endedByLabel(endedBy: "play" | "pass" | "swap" | "forfeit"): string {
@@ -62,9 +62,9 @@ export function MatchHistoryFeed() {
 
   if (history === undefined) {
     return (
-      <section className="rounded-lg border border-[#3d4a44] bg-[#121916] p-5">
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
         <h2 className="text-2xl font-semibold">Your record</h2>
-        <p className="mt-2 text-sm text-[#d7d1c4]">Loading match history…</p>
+        <p className="mt-2 text-sm text-[var(--muted)]">Loading match history…</p>
       </section>
     );
   }
@@ -76,18 +76,18 @@ export function MatchHistoryFeed() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold">Your record</h2>
-          <p className="text-sm text-[#d7d1c4]">
+          <p className="text-sm text-[var(--muted)]">
             All-time record, with your last {entries.length || 20} matches below.
           </p>
         </div>
-        <p className="text-sm text-[#c8b48a]">
+        <p className="text-sm text-[var(--accent)]">
           {summary.wins}W · {summary.losses}L · {summary.draws}D
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-[#3d4a44] bg-[#121916]">
+      <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
         {entries.length === 0 ? (
-          <p className="p-6 text-center text-sm text-[#d7d1c4]">
+          <p className="p-6 text-center text-sm text-[var(--muted)]">
             Finish a game to start your scrolling match feed.
           </p>
         ) : (
@@ -103,13 +103,13 @@ export function MatchHistoryFeed() {
               {entries.map((entry) => (
                 <li
                   key={entry.id}
-                  className="flex items-center justify-between gap-3 border-b border-[#3d4a44]/70 px-4 py-3"
+                  className="flex items-center justify-between gap-3 border-b border-[var(--border)]/70 px-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#f4efe4]">
+                    <p className="truncate text-sm font-medium text-[var(--foreground)]">
                       vs {entry.opponentName}
                     </p>
-                    <p className="text-xs text-[#d7d1c4]">
+                    <p className="text-xs text-[var(--muted)]">
                       {entry.yourScore}–{entry.opponentScore} ·{" "}
                       {endedByLabel(entry.endedBy)} · {formatWhen(entry.finishedAt)}
                     </p>

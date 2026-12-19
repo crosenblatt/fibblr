@@ -70,8 +70,8 @@ function PlayerCard({
     player.isYou && draftScore !== null ? player.score + draftScore : null;
   return (
     <div
-      className={`flex min-w-0 flex-col gap-1 rounded-[10px] border bg-[#121916] px-3 py-2.5 sm:px-5 sm:py-4 ${
-        active ? "border-[#c8b48a] ring-1 ring-[#c8b48a]" : "border-[#3d4a44]"
+      className={`flex min-w-0 flex-col gap-1 rounded-[10px] border bg-[var(--surface)] px-3 py-2.5 sm:px-5 sm:py-4 ${
+        active ? "border-[var(--accent)] ring-1 ring-[var(--accent)]" : "border-[var(--border)]"
       } ${className}`}
     >
       <div className="flex items-center justify-between gap-2 text-sm font-semibold sm:text-base">
@@ -80,7 +80,7 @@ function PlayerCard({
           {player.isYou ? " (you)" : ""}
         </span>
         {active || winner ? (
-          <span className="shrink-0 text-[10px] font-semibold tracking-wide text-[#c8b48a] uppercase sm:text-xs">
+          <span className="shrink-0 text-[10px] font-semibold tracking-wide text-[var(--accent)] uppercase sm:text-xs">
             {winner ? "Winner" : player.isYou ? "Your turn" : "Their turn"}
           </span>
         ) : null}
@@ -93,20 +93,20 @@ function PlayerCard({
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-semibold sm:text-base ${
               tone === "you"
-                ? "bg-[#c8b48a] text-[#1b2420]"
-                : "bg-[#2c4a40] text-[#cdeadd]"
+                ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                : "bg-[var(--surface-raised)] text-[var(--foreground)]"
             }`}
           >
             +{delta}
           </span>
         ) : null}
         {projected !== null ? (
-          <span className="basis-full text-[13px] font-semibold text-[#c8b48a] sm:basis-auto sm:text-xl">
+          <span className="basis-full text-[13px] font-semibold text-[var(--accent)] sm:basis-auto sm:text-xl">
             → {projected} if played
           </span>
         ) : null}
       </div>
-      <p className="text-xs text-[#b9b3a5] sm:text-[13px]">
+      <p className="text-xs text-[var(--muted-2)] sm:text-[13px]">
         {player.rackCount} tiles
         <span className="hidden sm:inline"> on rack</span>
         {note ? ` · ${note}` : ""}
@@ -170,9 +170,9 @@ export function Scoreboard({
           />
         ) : null}
         {showBag ? (
-          <div className="order-3 col-span-2 flex items-baseline justify-center gap-1.5 text-xs tracking-wide text-[#b9b3a5] uppercase sm:order-2 sm:col-span-1 sm:w-28 sm:flex-col sm:items-center sm:justify-center sm:gap-0.5">
+          <div className="order-3 col-span-2 flex items-baseline justify-center gap-1.5 text-xs tracking-wide text-[var(--muted-2)] uppercase sm:order-2 sm:col-span-1 sm:w-28 sm:flex-col sm:items-center sm:justify-center sm:gap-0.5">
             <span>Bag</span>
-            <b className="text-base text-[#f4efe4] sm:text-3xl">{bagCount}</b>
+            <b className="text-base text-[var(--foreground)] sm:text-3xl">{bagCount}</b>
             <span>tiles</span>
           </div>
         ) : null}
@@ -188,24 +188,24 @@ export function Scoreboard({
             className="order-2 sm:order-3"
           />
         ) : (
-          <div className="order-2 flex items-center rounded-[10px] border border-dashed border-[#3d4a44] px-4 py-3 text-sm text-[#d7d1c4] sm:order-3">
+          <div className="order-2 flex items-center rounded-[10px] border border-dashed border-[var(--border)] px-4 py-3 text-sm text-[var(--muted)] sm:order-3">
             Waiting for opponent…
           </div>
         )}
       </div>
 
       {two ? (
-        <div className="grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1.5 rounded-[10px] border border-[#3d4a44] bg-[#121916] px-3 py-3 text-xs text-[#cfc9bb] sm:grid-cols-[4.5rem_1fr] sm:px-5 sm:text-[13px]">
+        <div className="grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-xs text-[var(--muted-3)] sm:grid-cols-[4.5rem_1fr] sm:px-5 sm:text-[13px]">
           <span className="flex min-w-0 gap-1">
             <span className="truncate">{label(first)}</span>
             <span className="shrink-0">{first.score}</span>
           </span>
           <div
             aria-hidden
-            className="flex h-3 overflow-hidden rounded-full bg-[#243029]"
+            className="flex h-3 overflow-hidden rounded-full bg-[var(--surface-raised)]"
           >
             <i
-              className="block bg-[#c8b48a]"
+              className="block bg-[var(--accent)]"
               style={{ width: pct(first.score) }}
             />
             {draft > 0 ? (
@@ -214,7 +214,7 @@ export function Scoreboard({
                 style={{
                   width: pct(draft),
                   background:
-                    "repeating-linear-gradient(45deg,#c8b48a 0 4px,#8a7a55 4px 8px)",
+                    "repeating-linear-gradient(45deg,var(--accent) 0 4px,var(--board-edge) 4px 8px)",
                 }}
               />
             ) : null}
@@ -225,14 +225,14 @@ export function Scoreboard({
           </span>
           <div
             aria-hidden
-            className="flex h-3 overflow-hidden rounded-full bg-[#243029]"
+            className="flex h-3 overflow-hidden rounded-full bg-[var(--surface-raised)]"
           >
             <i
-              className="block bg-[#7fb5a3]"
+              className="block bg-[var(--opp)]"
               style={{ width: pct(second.score) }}
             />
           </div>
-          <p className="col-span-2 pt-1 text-[13px] text-[#f4efe4] sm:text-sm">
+          <p className="col-span-2 pt-1 text-[13px] text-[var(--foreground)] sm:text-sm">
             {verdict}
           </p>
         </div>
