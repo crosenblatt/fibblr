@@ -214,10 +214,10 @@ export function Board({
             {badge ? (
               <span
                 aria-hidden
-                className={`pointer-events-none absolute z-[3] rounded-full px-1 text-[9px] leading-4 font-bold whitespace-nowrap shadow sm:px-1.5 sm:text-xs ${
+                className={`score-badge pointer-events-none absolute z-[3] rounded-full font-bold whitespace-nowrap shadow ${
                   badge.kind === "draft"
-                    ? "-right-1.5 -bottom-2.5 bg-[var(--accent)] text-[var(--accent-ink)] sm:-right-2 sm:-bottom-3"
-                    : `-top-2.5 -right-1.5 sm:-top-3 sm:-right-2 ${lastTone === "opp" ? "bg-[var(--opp)]" : "bg-[var(--accent)]"} text-[var(--accent-ink)]`
+                    ? "score-badge-draft bg-[var(--accent)] text-[var(--accent-ink)]"
+                    : `score-badge-last ${lastTone === "opp" ? "bg-[var(--opp)]" : "bg-[var(--accent)]"} text-[var(--accent-ink)]`
                 }`}
               >
                 {badge.text}
