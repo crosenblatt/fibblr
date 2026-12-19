@@ -811,18 +811,19 @@ function PlayArea({
                   </button>
                 </div>
               </div>
-              {pending.length > 0 ? (
-                <div className="flex w-full max-w-md flex-col items-center gap-1">
-                  <p className="rounded-md bg-[#121916] px-3 py-2 text-base font-medium text-[#c8b48a]">
-                    Current score: {preview?.ok ? preview.score : "—"}
-                  </p>
-                  {preview && !preview.ok ? (
-                    <p className="text-sm text-red-300">{preview.error}</p>
-                  ) : null}
-                </div>
-              ) : null}
-              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center">
-                <button
+              <div className="flex w-full flex-col items-center gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-[#3d4a44] max-sm:bg-[#1b2420]/95 max-sm:px-4 max-sm:pt-2 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:backdrop-blur">
+                {pending.length > 0 ? (
+                  <div className="flex w-full max-w-md flex-col items-center gap-1">
+                    <p className="rounded-md bg-[#121916] px-3 py-2 text-base font-medium text-[#c8b48a]">
+                      Current score: {preview?.ok ? preview.score : "—"}
+                    </p>
+                    {preview && !preview.ok ? (
+                      <p className="text-center text-sm text-red-300">{preview.error}</p>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center">
+                  <button
                   type="button"
                   disabled={!canSubmit()}
                   onClick={onSubmit}
@@ -916,6 +917,7 @@ function PlayArea({
                     Forfeit
                   </button>
                 )}
+                </div>
               </div>
             </div>
           ) : isPlayer ? (
