@@ -28,6 +28,21 @@ button {
   cursor: pointer;
 }
 
+.board-cell {
+  width: min(6vw, 2.15rem);
+  height: min(6vw, 2.15rem);
+}
+
+@media (max-width: 639px) {
+  /* Fit the 15×15 board above the rack and the draft controls on a phone. */
+  .board-cell {
+    width: min(6vw, calc((100svh - 26rem) / 15));
+    height: min(6vw, calc((100svh - 26rem) / 15));
+    min-width: 1.05rem;
+    min-height: 1.05rem;
+  }
+}
+
 .turn-banner {
   animation: turn-banner-in 280ms ease-out;
 }

@@ -172,7 +172,7 @@ export function Board({
               if (!payload) return;
               onDropTile(row, col, payload);
             }}
-            className={`relative flex h-[min(6vw,2.15rem)] w-[min(6vw,2.15rem)] cursor-pointer items-center justify-center text-[10px] font-semibold sm:text-xs ${premiumClass[visualPremium]} ${
+            className={`board-cell relative flex cursor-pointer items-center justify-center text-[10px] font-semibold sm:text-xs ${premiumClass[visualPremium]} ${
               ghost !== undefined
                 ? selectedPending?.row === row && selectedPending?.col === col
                   ? "ring-2 ring-[#c8b48a] ring-inset"
