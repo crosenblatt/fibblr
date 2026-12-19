@@ -7,6 +7,7 @@ import {
 } from "@convex-dev/auth/methods/google/react";
 import { useConvexAuth, useQuery } from "convex/react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import { TurnTitle } from "@/components/TurnTitle";
@@ -111,8 +112,10 @@ function AccountStatus() {
 
 export function AuthBoundary({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const pathname = usePathname();
+  const publicNotes = pathname === "/whats-new";
 
-  if (isLoading) {
+  if (isLoading && !publicNotes) {
     return (
       <main className="flex flex-1 items-center justify-center p-8 text-[var(--muted)]">
         Restoring session…
@@ -120,8 +123,12 @@ export function AuthBoundary({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !publicNotes) {
     return <SignInScreen />;
+  }
+
+  if (!isAuthenticated) {
+    return children;
   }
 
   return (
