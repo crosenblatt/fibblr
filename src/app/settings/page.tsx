@@ -45,10 +45,14 @@ export default function SettingsPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-16">
+      <Link
+        href="/"
+        className="fixed top-3 left-3 z-50 inline-flex items-center gap-2 rounded-md border border-[var(--accent)] bg-[var(--surface)]/95 px-3 py-2 text-sm font-semibold text-[var(--accent)] shadow-md backdrop-blur hover:bg-[var(--background)]"
+      >
+        <span aria-hidden>←</span>
+        Go back to lobby
+      </Link>
       <div className="space-y-3 pt-8">
-        <Link href="/" className="text-sm text-[var(--accent)] underline">
-          Back to lobby
-        </Link>
         <h1 className="text-4xl font-semibold tracking-tight">Settings</h1>
         <p className="text-base leading-7 text-[var(--muted)]">
           These choices stay with your account on every device you sign in from.
