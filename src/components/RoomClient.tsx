@@ -257,14 +257,24 @@ function RoomView({
                 : "It's a draw."}
           </p>
           {isPlayer ? (
-            <button
-              type="button"
-              disabled={rematching}
-              onClick={() => void onRematch()}
-              className="shrink-0 rounded-md bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-60"
-            >
-              {rematching ? "Starting…" : "Rematch"}
-            </button>
+            <div className="flex shrink-0 gap-2">
+              {room.recapGameId ? (
+                <Link
+                  href={`/recap/${room.recapGameId}`}
+                  className="rounded-md border border-[var(--accent)] px-4 py-2 font-medium text-[var(--accent)]"
+                >
+                  View recap
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                disabled={rematching}
+                onClick={() => void onRematch()}
+                className="rounded-md bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-60"
+              >
+                {rematching ? "Starting…" : "Rematch"}
+              </button>
+            </div>
           ) : null}
         </div>
       ) : null}

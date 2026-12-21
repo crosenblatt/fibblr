@@ -40,6 +40,13 @@ export const historyEntryValidator = lastMoveValidator.extend({
   at: v.number(),
 });
 
+export const recapPlayerValidator = v.object({
+  guestId: v.string(),
+  name: v.string(),
+  score: v.number(),
+  finalRack: v.array(v.number()),
+});
+
 export default defineSchema({
   users: defineTable({
     name: v.string(),
@@ -94,6 +101,9 @@ export default defineSchema({
         }),
       ),
     ),
+    /** Identifies the current game in this room. A rematch gets a new one. */
+    gameId: v.optional(v.string()),
+    turnCount: v.optional(v.number()),
   })
     .index("by_code", ["code"])
     .index("by_status_and_expiresAt", ["status", "expiresAt"]),
@@ -119,7 +129,26 @@ export default defineSchema({
       v.literal("forfeit"),
     ),
     roomCode: v.string(),
+    gameId: v.optional(v.string()),
   }).index("by_userId_and_finishedAt", ["userId", "finishedAt"]),
+  /** One row per turn, with the rack held before it. Never sent during play. */
+  gameTurns: defineTable({
+    gameId: v.string(),
+    turn: v.number(),
+    guestId: v.string(),
+    kind: lastMoveValidator.fields.kind,
+    rack: v.array(v.number()),
+    placements: v.array(placementValidator),
+    swapped: v.array(v.number()),
+    score: v.number(),
+  }).index("by_gameId_and_turn", ["gameId", "turn"]),
+  /** Written when a game finishes. Its presence means the recap is viewable. */
+  gameRecaps: defineTable({
+    gameId: v.string(),
+    players: v.array(recapPlayerValidator),
+    winnerGuestId: v.union(v.string(), v.null()),
+    finishedAt: v.number(),
+  }).index("by_gameId", ["gameId"]),
   messages: defineTable({
     code: v.string(),
     guestId: v.string(),

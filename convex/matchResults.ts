@@ -24,7 +24,19 @@ export const listMine = query({
       else draws += 1;
     }
 
-    const feed = rows.slice(0, FEED_LIMIT);
+    const feed = await Promise.all(
+      rows.slice(0, FEED_LIMIT).map(async (row) => {
+        const { gameId } = row;
+        // Recaps expire, so only link to the ones that still exist.
+        const recap = gameId
+          ? await ctx.db
+              .query("gameRecaps")
+              .withIndex("by_gameId", (q) => q.eq("gameId", gameId))
+              .unique()
+          : null;
+        return { ...row, recapGameId: recap?.gameId ?? null };
+      }),
+    );
     return {
       summary: { wins, losses, draws, total: rows.length },
       entries: feed.map((row) => ({
@@ -35,6 +47,7 @@ export const listMine = query({
         opponentScore: row.opponentScore,
         finishedAt: row.finishedAt,
         endedBy: row.endedBy,
+        recapGameId: row.recapGameId,
       })),
     };
   },

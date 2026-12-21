@@ -11,7 +11,14 @@ Browser game: Scrabble board, digit tiles 0–9, Fibonacci-mod-10 words. Two pla
 5. In another terminal, `npm run dev` (or `npm run dev:all` to run Convex and Next together).
 6. Open two browsers, sign in with different Google accounts, create a room, and share `/room/<guid>`.
 
-`npm test` runs the rules engine.
+`npm test` runs the rules engine and the Convex backend tests.
+
+## Game recaps
+
+Finished games get a recap at `/recap/<gameId>`, visible only to the two
+players: score chart, highlights, tiles received, and missed opportunities.
+Best plays are computed in the viewer's browser. Recaps are deleted 30 days
+after the game ends (`RECAP_TTL_MS` in [convex/rooms.ts](convex/rooms.ts)).
 
 ## Google OAuth
 

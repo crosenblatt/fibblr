@@ -23,6 +23,14 @@ export const PATCH_NOTES: PatchNoteDay[] = [
           "The home page and the in-game How to play now list how many of each tile the bag starts with.",
         ],
       },
+      {
+        title: "Game recaps",
+        items: [
+          "Finished games now have a recap: a score chart, highlights, the tiles each player got, and the biggest plays you missed.",
+          "Open it with View recap after a game or from your match history. Recaps are kept for 30 days.",
+          "Games that finished before this update, or were in progress during it, do not have one.",
+        ],
+      },
     ],
   },
   {

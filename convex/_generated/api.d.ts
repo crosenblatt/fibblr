@@ -13,6 +13,7 @@ import type * as authHelpers from "../authHelpers.js";
 import type * as chat from "../chat.js";
 import type * as crons from "../crons.js";
 import type * as matchResults from "../matchResults.js";
+import type * as recaps from "../recaps.js";
 import type * as rooms from "../rooms.js";
 import type * as users from "../users.js";
 
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   chat: typeof chat;
   crons: typeof crons;
   matchResults: typeof matchResults;
+  recaps: typeof recaps;
   rooms: typeof rooms;
   users: typeof users;
 }>;
