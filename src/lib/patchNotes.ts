@@ -14,6 +14,18 @@ export type PatchNoteDay = {
 /** Newest day first. Add a new entry at the top when shipping player-facing changes. */
 export const PATCH_NOTES: PatchNoteDay[] = [
   {
+    date: "2026-12-21",
+    label: "December 21, 2026",
+    sections: [
+      {
+        title: "How to play",
+        items: [
+          "The home page and the in-game How to play now list how many of each tile the bag starts with.",
+        ],
+      },
+    ],
+  },
+  {
     date: "2026-12-18",
     label: "December 18, 2026",
     sections: [

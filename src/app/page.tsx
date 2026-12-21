@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { MatchHistoryFeed } from "@/components/MatchHistoryFeed";
 import { RoomList } from "@/components/RoomList";
+import { TileCounts } from "@/components/TileCounts";
 import { WhatsNew } from "@/components/WhatsNew";
 import { getSavedName, saveName } from "@/lib/guest";
 
@@ -80,6 +81,9 @@ function HomeClient() {
           Finished games are removed after one hour unless someone starts a
           rematch.
         </p>
+        <div className="text-sm text-[var(--muted)]">
+          <TileCounts />
+        </div>
       </div>
 
       <MatchHistoryFeed />
