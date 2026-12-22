@@ -241,10 +241,11 @@ function PracticeGame({
       {state.status === "finished" ? (
         <p className="rounded-md bg-[var(--surface)] px-3 py-3">Game over. {result}</p>
       ) : null}
-      {bot.failed || review.failed ? (
-        <p className="text-sm text-red-300">
-          The move search stopped working. Start a new game.
-        </p>
+      {bot.failed ? (
+        <p className="text-sm text-red-300">The bot stopped working. Start a new game.</p>
+      ) : null}
+      {review.failed ? (
+        <p className="text-sm text-red-300">The coach could not check your move.</p>
       ) : null}
       <PlayArea
         guestId={YOU}
@@ -256,7 +257,8 @@ function PracticeGame({
         notice={
           coach && yourTurn ? (
             <CoachPanel
-              key={history.length}
+              // A new panel per turn of yours, so the bot's reply leaves it open.
+              key={history.filter((move) => move.guestId === YOU).length}
               turn={yourTurn}
               best={review.ranked ? (review.ranked[0] ?? null) : undefined}
             />

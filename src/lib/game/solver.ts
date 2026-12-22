@@ -24,6 +24,10 @@ const WORDS: number[][][] = Array.from({ length: BOARD_SIZE + 1 }, (_, length) =
   return words;
 });
 
+function blanksUsed(placements: Placement[]): number {
+  return placements.filter((p) => p.blank).length;
+}
+
 /** The highest-scoring legal play for a rack. Returns null if no play is possible. */
 export function bestPlay(
   board: (number | null)[],
@@ -53,7 +57,10 @@ export function rankedPlays(
 
   function consider(placements: Placement[]) {
     const result = previewPlay(board, placements, blanks);
-    if (result.ok && !byScore.has(result.score)) {
+    if (!result.ok) return;
+    const kept = byScore.get(result.score);
+    // For the same points, never spend a blank that could be kept.
+    if (!kept || blanksUsed(placements) < blanksUsed(kept.placements)) {
       byScore.set(result.score, {
         score: result.score,
         placements: placements.map((p) => ({ ...p })),
