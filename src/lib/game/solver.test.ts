@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyBlanks, emptyBoard, idx } from "./board";
 import { passMove, playMove, previewPlay, startGame } from "./move";
-import { bestPlay } from "./solver";
+import { bestPlay, rankedPlays } from "./solver";
 import { BLANK, BOARD_SIZE, type GameState, type Placement } from "./types";
 
 function seeded(seed: number) {
@@ -102,5 +102,14 @@ describe("bestPlay", () => {
     for (const seed of [1, 2, 3]) {
       expect(selfPlay(seed).final.status).toBe("finished");
     }
+  });
+});
+
+describe("rankedPlays", () => {
+  it("keeps a blank when a real tile scores the same", () => {
+    for (const play of rankedPlays(emptyBoard(), [0, 0, 2, BLANK])) {
+      if (play.score === 4) expect(play.placements.some((p) => p.blank)).toBe(false);
+    }
+    expect(bestPlay(emptyBoard(), [0, 0, 2, BLANK])!.score).toBe(4);
   });
 });

@@ -4,6 +4,9 @@
 
 ### Added
 
+- Practice mode at `/practice`: play a bot (Easy, Medium, Hard) with optional
+  feedback on each of your moves. The game runs in the browser and writes
+  nothing to the database.
 - Post-game recap for both players: score chart, highlights (best play, average,
   efficiency, 7-tile bonuses, passes, swaps), tiles received, and each player's
   three biggest missed opportunities with the board.
