@@ -7,6 +7,9 @@ describe("patch notes", () => {
     expect(dates).toEqual([...dates].sort().reverse());
     expect(new Set(dates).size).toBe(dates.length);
     expect(PATCH_NOTES[0]?.date).toBe("2026-12-22");
+    expect(PATCH_NOTES[0]?.sections.some((section) => section.title === "Practice mode")).toBe(
+      true,
+    );
     expect(
       PATCH_NOTES.find((day) => day.date === "2026-12-18")?.sections.some((section) =>
         section.items.some((item) => item.includes("Score badges")),

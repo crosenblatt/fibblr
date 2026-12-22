@@ -21,7 +21,7 @@ export const PATCH_NOTES: PatchNoteDay[] = [
         title: "Practice mode",
         items: [
           "Play against a bot on Easy, Medium or Hard. Open it with Practice on the home page.",
-          "Turn on the coach to see the highest-scoring play after each of your moves.",
+          "A coach, on by default, shows you when a higher-scoring play was available.",
           "Practice games run on your device and are not saved. Leaving the page ends the game.",
         ],
       },
