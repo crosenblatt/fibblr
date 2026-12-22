@@ -13,6 +13,7 @@ import { Scoreboard } from "@/components/Scoreboard";
 import type { CellBadge } from "@/components/Board";
 import { getSavedName, saveName } from "@/lib/guest";
 import { normalizeSettings } from "@/lib/settings";
+import { TileCounts } from "@/components/TileCounts";
 import { idx, isBlankTile, previewPlay, shuffle, sortRackTiles, type Placement } from "@/lib/game";
 import type { TileDrag } from "@/lib/drag";
 import {
@@ -753,6 +754,9 @@ function PlayArea({
                   if they differ by 1 (9 and 0 wrap). Enter submits. Blanks are
                   wild and score 0.
                 </p>
+                <div className="py-1">
+                  <TileCounts />
+                </div>
               </details>
             </div>
           ) : null}
