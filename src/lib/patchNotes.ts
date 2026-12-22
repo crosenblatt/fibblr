@@ -14,6 +14,20 @@ export type PatchNoteDay = {
 /** Newest day first. Add a new entry at the top when shipping player-facing changes. */
 export const PATCH_NOTES: PatchNoteDay[] = [
   {
+    date: "2026-12-22",
+    label: "December 22, 2026",
+    sections: [
+      {
+        title: "Practice mode",
+        items: [
+          "Play against a bot on Easy, Medium or Hard. Open it with Practice on the home page.",
+          "Turn on the coach to see the highest-scoring play after each of your moves.",
+          "Practice games run on your device and are not saved. Leaving the page ends the game.",
+        ],
+      },
+    ],
+  },
+  {
     date: "2026-12-21",
     label: "December 21, 2026",
     sections: [

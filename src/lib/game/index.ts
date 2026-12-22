@@ -28,7 +28,7 @@ export { isFibSequence, isDigit, isValidSequence } from "./fib";
 export { createBag, shuffle, fillRack, removeFromRack, rackSum, isBlankTile, sortRackTiles } from "./tiles";
 export { previewPlay, explainPlay, playMove, passMove, swapMove, forfeitMove, startGame, newBag } from "./move";
 export { placementDigits, sortPlacements } from "./standings";
-export { bestPlay, type BestPlay } from "./solver";
+export { bestPlay, rankedPlays, type BestPlay } from "./solver";
 export {
   summarize,
   boardBefore,

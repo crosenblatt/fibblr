@@ -13,6 +13,13 @@ Browser game: Scrabble board, digit tiles 0–9, Fibonacci-mod-10 words. Two pla
 
 `npm test` runs the rules engine and the Convex backend tests.
 
+## Practice mode
+
+`/practice` is a game against a bot that runs entirely in the browser: no Convex
+functions are written for it and nothing is saved. The move search runs in a Web
+Worker. Easy and Medium deliberately take lower-scoring plays
+([src/lib/game/bot.ts](src/lib/game/bot.ts)); Hard takes the highest-scoring one.
+
 ## Game recaps
 
 Finished games get a recap at `/recap/<gameId>`, visible only to the two

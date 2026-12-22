@@ -24,15 +24,24 @@ const WORDS: number[][][] = Array.from({ length: BOARD_SIZE + 1 }, (_, length) =
   return words;
 });
 
-/**
- * The highest-scoring legal play for a rack, found by trying every word in every
- * stretch of every row and column. Returns null if no play is possible.
- */
+/** The highest-scoring legal play for a rack. Returns null if no play is possible. */
 export function bestPlay(
   board: (number | null)[],
   rack: number[],
   blanks: boolean[] = emptyBlanks(),
 ): BestPlay | null {
+  return rankedPlays(board, rack, blanks)[0] ?? null;
+}
+
+/**
+ * One legal play for every score the rack can reach, highest first, found by
+ * trying every word in every stretch of every row and column.
+ */
+export function rankedPlays(
+  board: (number | null)[],
+  rack: number[],
+  blanks: boolean[] = emptyBlanks(),
+): BestPlay[] {
   const firstMove = board.every((cell) => cell === null);
   const counts = new Array<number>(10).fill(0);
   let jokers = 0;
@@ -40,12 +49,15 @@ export function bestPlay(
     if (tile === BLANK) jokers++;
     else counts[tile]!++;
   }
-  let best: BestPlay | null = null;
+  const byScore = new Map<number, BestPlay>();
 
   function consider(placements: Placement[]) {
     const result = previewPlay(board, placements, blanks);
-    if (result.ok && (best === null || result.score > best.score)) {
-      best = { score: result.score, placements: placements.map((p) => ({ ...p })) };
+    if (result.ok && !byScore.has(result.score)) {
+      byScore.set(result.score, {
+        score: result.score,
+        placements: placements.map((p) => ({ ...p })),
+      });
     }
   }
 
@@ -124,5 +136,5 @@ export function bestPlay(
       }
     }
   }
-  return best;
+  return [...byScore.values()].sort((a, b) => b.score - a.score);
 }

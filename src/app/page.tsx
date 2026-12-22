@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery } from "convex/react";
@@ -85,6 +86,21 @@ function HomeClient() {
           <TileCounts />
         </div>
       </div>
+
+      <section className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">Practice against a bot</h2>
+          <p className="text-sm text-[var(--muted)]">
+            Three difficulties, with feedback on your moves. Nothing is saved.
+          </p>
+        </div>
+        <Link
+          href="/practice"
+          className="shrink-0 rounded-md border border-[var(--accent)] px-4 py-2.5 text-center font-medium text-[var(--accent)] hover:bg-[var(--background)]"
+        >
+          Practice
+        </Link>
+      </section>
 
       <MatchHistoryFeed />
 
