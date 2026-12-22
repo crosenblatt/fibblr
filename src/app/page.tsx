@@ -79,7 +79,7 @@ function HomeClient() {
           wrap). Two blank tiles are wild (pick a digit when you play them;
           they score 0). Active rooms stay until their creator deletes them.
           Finished games are removed after one hour unless someone starts a
-          rematch.
+          rematch. Game recaps are kept for 30 days.
         </p>
         <div className="text-sm text-[var(--muted)]">
           <TileCounts />

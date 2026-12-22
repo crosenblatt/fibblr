@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 
@@ -114,11 +115,21 @@ export function MatchHistoryFeed() {
                       {endedByLabel(entry.endedBy)} · {formatWhen(entry.finishedAt)}
                     </p>
                   </div>
-                  <span
-                    className={`shrink-0 text-xs font-semibold tracking-wide uppercase ${resultClass(entry.result)}`}
-                  >
-                    {resultLabel(entry.result)}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-3">
+                    {entry.recapGameId ? (
+                      <Link
+                        href={`/recap/${entry.recapGameId}`}
+                        className="text-xs text-[var(--accent)] underline"
+                      >
+                        View recap
+                      </Link>
+                    ) : null}
+                    <span
+                      className={`text-xs font-semibold tracking-wide uppercase ${resultClass(entry.result)}`}
+                    >
+                      {resultLabel(entry.result)}
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>

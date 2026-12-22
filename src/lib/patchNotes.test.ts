@@ -12,5 +12,10 @@ describe("patch notes", () => {
         section.items.some((item) => item.includes("Score badges")),
       ),
     ).toBe(true);
+    expect(
+      PATCH_NOTES[0]?.sections.some((section) =>
+        section.items.some((item) => item.includes("View recap")),
+      ),
+    ).toBe(true);
   });
 });

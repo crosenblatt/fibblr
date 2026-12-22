@@ -19,6 +19,7 @@ import { requireUserId } from "./authHelpers";
 const MAX_ROOMS_PER_USER = 10;
 const FINISHED_ROOM_TTL_MS = 60 * 60 * 1000;
 const CLEANUP_BATCH_SIZE = 25;
+const RECAP_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function asUserId(guestId: string): Id<"users"> {
   return guestId as Id<"users">;
@@ -72,6 +73,7 @@ function redact(room: Doc<"rooms">, guestId: string) {
     lastMove: room.lastMove,
     history: room.history ?? [],
     previousGame: room.previousGame ?? null,
+    recapGameId: room.status === "finished" ? (room.gameId ?? null) : null,
     you: room.players.find((p) => p.guestId === guestId) ?? null,
     players: room.players.map((p) => ({
       guestId: p.guestId,
@@ -105,6 +107,12 @@ async function deleteRoomAndScheduleCleanup(ctx: MutationCtx, room: Doc<"rooms">
     await ctx.db.delete(member._id);
   }
   await ctx.db.delete(room._id);
+  // A finished game's recap outlives its room; an unfinished one has no recap.
+  if (room.status !== "finished" && room.gameId) {
+    await ctx.scheduler.runAfter(0, internal.recaps.deleteGame, {
+      gameId: room.gameId,
+    });
+  }
   await ctx.scheduler.runAfter(0, internal.rooms.deleteMessagesBatch, {
     code: room.code,
   });
@@ -169,20 +177,78 @@ async function recordMatchResults(
       finishedAt,
       endedBy,
       roomCode: room.code,
+      gameId: room.gameId,
     });
   }
+}
+
+/** Fields that give a new game its own turn log. */
+function newGameLog() {
+  return { gameId: crypto.randomUUID(), turnCount: 0 };
+}
+
+/** Log the move with the rack the player held before making it. */
+async function recordTurn(
+  ctx: MutationCtx,
+  room: Doc<"rooms">,
+  state: GameState,
+  swapped: number[],
+) {
+  const move = state.lastMove;
+  // Games that started before turn logging have no gameId and get no recap.
+  if (!room.gameId || !move) return;
+  const rack = room.players.find((p) => p.guestId === move.guestId)?.rack ?? [];
+  await ctx.db.insert("gameTurns", {
+    gameId: room.gameId,
+    turn: room.turnCount ?? 0,
+    guestId: move.guestId,
+    kind: move.kind,
+    rack,
+    placements: move.placements,
+    swapped,
+    score: move.score,
+  });
+}
+
+async function createRecap(
+  ctx: MutationCtx,
+  room: Doc<"rooms">,
+  state: GameState,
+  finishedAt: number,
+) {
+  if (!room.gameId || state.players.length < 2) return;
+  await ctx.db.insert("gameRecaps", {
+    gameId: room.gameId,
+    players: state.players.map((p) => ({
+      guestId: p.guestId,
+      name: p.name,
+      score: p.score,
+      finalRack: p.rack,
+    })),
+    winnerGuestId: state.winnerGuestId,
+    finishedAt,
+  });
+  await ctx.scheduler.runAfter(RECAP_TTL_MS, internal.recaps.deleteGame, {
+    gameId: room.gameId,
+  });
 }
 
 async function persistGameState(
   ctx: MutationCtx,
   room: Doc<"rooms">,
   state: GameState,
+  swapped: number[] = [],
 ) {
-  const base = gamePatch(room, state);
+  await recordTurn(ctx, room, state, swapped);
+  const base = {
+    ...gamePatch(room, state),
+    ...(room.gameId ? { turnCount: (room.turnCount ?? 0) + 1 } : {}),
+  };
   if (state.status === "finished" && room.status !== "finished") {
     const finishedAt = Date.now();
     const expiresAt = finishedAt + FINISHED_ROOM_TTL_MS;
     await recordMatchResults(ctx, room, state, finishedAt);
+    await createRecap(ctx, room, state, finishedAt);
     await ctx.db.patch(room._id, {
       ...base,
       finishedAt,
@@ -345,6 +411,7 @@ export const joinRoom = mutation({
     const started = startGame(players);
     await ctx.db.patch(room._id, {
       ...fromState(started),
+      ...newGameLog(),
       lastActivityAt: Date.now(),
     });
     await ctx.db.insert("roomMembers", {
@@ -404,7 +471,7 @@ export const swapTiles = mutation({
     if (!room) throw new Error("Room not found.");
     const result = swapMove(toState(room), guestId, args.digits);
     if (!result.ok) throw new Error(result.error);
-    await persistGameState(ctx, room, result.state);
+    await persistGameState(ctx, room, result.state, args.digits);
   },
 });
 
@@ -451,6 +518,7 @@ export const rematch = mutation({
     const started = startGame(players);
     await ctx.db.patch(room._id, {
       ...fromState(started),
+      ...newGameLog(),
       finishedAt: null,
       expiresAt: null,
       history: [],
