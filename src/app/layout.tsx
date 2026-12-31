@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Fibblr",
-  description: "A Fibonacci sequence game on a Scrabble-style board.",
+  description: "Build Fibonacci sequences with number tiles on a 15×15 board.",
 };
 
 export default function RootLayout({

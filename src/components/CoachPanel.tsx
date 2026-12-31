@@ -3,22 +3,9 @@
 import { useState } from "react";
 import { Board } from "@/components/Board";
 import { BLANK, sortRackTiles, type BestPlay } from "@/lib/game";
-import { judge, type Turn, type Verdict } from "@/lib/game/bot";
+import { judge, type Turn } from "@/lib/game/bot";
+import { HEADLINES, whatYouDid } from "@/lib/game/coach";
 import { placementDigits } from "@/lib/game/standings";
-
-const HEADLINES: Record<Verdict, string> = {
-  best: "Best move",
-  great: "Great move",
-  good: "Decent, but there was better",
-  missed: "Missed opportunity",
-  none: "No play was possible",
-};
-
-function whatYouDid(turn: Turn): string {
-  if (turn.kind === "pass") return "You passed.";
-  if (turn.kind === "swap") return "You swapped tiles.";
-  return `You played ${placementDigits(turn.placements).join("-")} for ${turn.score}.`;
-}
 
 /** `best` is undefined while the search is still running. */
 export function CoachPanel({

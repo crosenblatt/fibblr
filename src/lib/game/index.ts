@@ -23,7 +23,7 @@ export type {
   ScoreLineExplain,
   ScoreTileExplain,
 } from "./types";
-export { premiumAt, emptyBoard, emptyBlanks, idx, inBounds, getDigit, boardHasTiles } from "./board";
+export { premiumAt, premiumLabel, emptyBoard, emptyBlanks, idx, inBounds, getDigit, boardHasTiles } from "./board";
 export { isFibSequence, isDigit, isValidSequence } from "./fib";
 export { createBag, shuffle, fillRack, removeFromRack, rackSum, isBlankTile, sortRackTiles } from "./tiles";
 export { previewPlay, explainPlay, playMove, passMove, swapMove, forfeitMove, startGame, newBag } from "./move";

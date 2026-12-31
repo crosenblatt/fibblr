@@ -1,5 +1,14 @@
 import { BOARD_SIZE, CENTER, type Premium } from "./types";
 
+export const premiumLabel = {
+  none: "",
+  dl: "2N",
+  tl: "3N",
+  dw: "2X",
+  tw: "3X",
+  center: "★",
+} as const satisfies Record<Premium, string>;
+
 function key(row: number, col: number): string {
   return `${row},${col}`;
 }

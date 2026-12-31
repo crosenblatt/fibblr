@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Fibblr",
+    "slug": "fibblr",
+    "orientation": "portrait",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#14251F",
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#14251F",
+          "image": "./assets/splash.png",
+          "imageWidth": 180,
+          "resizeMode": "contain"
+        }
+      ]
+    ],
+    "owner": "crosenblatt",
+    "version": "0.1.0",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "com.crosenblatt.fibblr",
+      "supportsTablet": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "690256c5-0dd9-46f9-a63b-61dc609bd882"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { BOARD_SIZE, idx, premiumAt } from "@/lib/game";
+import { BOARD_SIZE, idx, premiumAt, premiumLabel } from "@/lib/game";
 import { clearTileDrag, peekTileDrag, readTileDrag, setTileDrag, type TileDrag } from "@/lib/drag";
 import { TileFace } from "@/components/TileFace";
 import type { Tone } from "@/lib/game/standings";
@@ -19,15 +19,6 @@ const premiumClass: Record<string, string> = {
   dw: "bg-[var(--dw)]",
   tw: "bg-[var(--tw)]",
   center: "bg-[var(--center)]",
-};
-
-const premiumLabel: Record<string, string> = {
-  none: "",
-  dl: "2L",
-  tl: "3L",
-  dw: "2W",
-  tw: "3W",
-  center: "★",
 };
 
 export type CellBadge = {
