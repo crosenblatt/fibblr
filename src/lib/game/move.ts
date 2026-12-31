@@ -7,6 +7,7 @@ import {
   idx,
   inBounds,
   premiumAt,
+  premiumLabel,
 } from "./board";
 import { isDigit, isValidSequence } from "./fib";
 import { sortPlacements } from "./standings";
@@ -171,16 +172,16 @@ function explainLine(
       const square = premiumAt(cell.row, cell.col);
       if (square === "dl") {
         letterMult = 2;
-        premium = "2L";
+        premium = premiumLabel.dl;
       } else if (square === "tl") {
         letterMult = 3;
-        premium = "3L";
+        premium = premiumLabel.tl;
       } else if (square === "dw" || square === "center") {
         wordMult *= 2;
-        wordPremiums.push({ row: cell.row, col: cell.col, label: "2X" });
+        wordPremiums.push({ row: cell.row, col: cell.col, label: premiumLabel.dw });
       } else if (square === "tw") {
         wordMult *= 3;
-        wordPremiums.push({ row: cell.row, col: cell.col, label: "3X" });
+        wordPremiums.push({ row: cell.row, col: cell.col, label: premiumLabel.tw });
       }
     }
     const value = face * letterMult;

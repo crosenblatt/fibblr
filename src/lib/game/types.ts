@@ -74,7 +74,7 @@ export type ScoreTileExplain = {
   face: number;
   letterMult: 1 | 2 | 3;
   value: number;
-  premium: "2L" | "3L" | null;
+  premium: "2N" | "3N" | null;
 };
 
 export type ScoreLineExplain = {

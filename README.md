@@ -2,7 +2,7 @@
 
 [iPhone practice app setup](apps/mobile/README.md)
 
-Browser game: Scrabble board, digit tiles 0–9, Fibonacci-mod-10 words. Two players with persistent, live rooms.
+Play Fibonacci sequences with digit tiles on a 15×15 board. Two players can share a live room in the browser.
 
 ## Local
 

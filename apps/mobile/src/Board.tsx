@@ -9,6 +9,7 @@ import {
   BOARD_SIZE,
   idx,
   premiumAt,
+  premiumLabel,
   type GameState,
   type Placement,
 } from "../../../src/lib/game";
@@ -16,13 +17,13 @@ import { transform, hit, type Camera, type Point } from "./geometry";
 import type { Draft } from "./draft";
 import { colors } from "./ui";
 
-const bonuses = {
-  none: ["", "#375448"],
-  center: ["★", "#E58F79"],
-  tw: ["3X", "#B55547"],
-  dw: ["2X", "#965B50"],
-  tl: ["3L", "#366C98"],
-  dl: ["2L", "#497B78"],
+const premiumColors = {
+  none: "#375448",
+  center: "#E58F79",
+  tw: "#B55547",
+  dw: "#965B50",
+  tl: "#366C98",
+  dl: "#497B78",
 };
 
 type Props = {
@@ -69,7 +70,9 @@ const Squares = memo(function Squares({
         const digit = pending?.digit ?? value;
         const owner = value === null ? undefined : owners.get(`${row},${col}`);
         const accent = owner === "you" ? colors.tileGold : colors.tileMint;
-        const [symbol, background] = bonuses[premiumAt(row, col)];
+        const premium = premiumAt(row, col);
+        const symbol = premiumLabel[premium];
+        const background = premiumColors[premium];
         const selected = pending && pending.slot === selectedSlot;
         const fill = selected
           ? colors.bg
