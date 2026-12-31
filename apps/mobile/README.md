@@ -32,3 +32,5 @@ Coach feedback is on by default. Change it before starting practice. After a
 play, pass or swap, tap Coach at the top of the board to review the latest
 turn. If more points were available, gold tiles show the suggested play on
 the original board. The coach evaluates immediate points only.
+
+For signed iPhone betas, see the [TestFlight checklist and tester notes](TESTFLIGHT.md).

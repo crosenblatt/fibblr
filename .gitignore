@@ -51,3 +51,11 @@ next-env.d.ts
 /apps/mobile/dist/
 /apps/mobile/ios/
 /apps/mobile/android/
+
+# Local signing and App Store Connect credentials
+/apps/mobile/credentials.json
+/apps/mobile/credentials/
+*.p8
+*.p12
+*.mobileprovision
+*.cer
