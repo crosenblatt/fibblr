@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Fibblr",
+    "slug": "fibblr",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#14251F"
+  }
+}

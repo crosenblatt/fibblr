@@ -9,6 +9,7 @@ import { MatchHistoryFeed } from "@/components/MatchHistoryFeed";
 import { RoomList } from "@/components/RoomList";
 import { TileCounts } from "@/components/TileCounts";
 import { WhatsNew } from "@/components/WhatsNew";
+import { GAME_RULES } from "@/lib/game/rules";
 import { getSavedName, saveName } from "@/lib/guest";
 
 function useSavedName() {
@@ -74,11 +75,7 @@ function HomeClient() {
         <h1 className="text-5xl font-semibold tracking-tight">Fibblr</h1>
         <WhatsNew />
         <p className="text-base leading-7 text-[var(--muted)]">
-          Play on a 15×15 Scrabble board with digits 0–9. A legal word is a
-          Fibonacci sequence of 3 or more tiles, wrapping with modulo 10. A
-          two-tile play is legal if the digits differ by exactly 1 (9 and 0
-          wrap). Two blank tiles are wild (pick a digit when you play them;
-          they score 0). Active rooms stay until their creator deletes them.
+          {GAME_RULES} Active rooms stay until their creator deletes them.
           Finished games are removed after one hour unless someone starts a
           rematch. Game recaps are kept for 30 days.
         </p>
