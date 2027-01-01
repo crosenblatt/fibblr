@@ -10,6 +10,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import type { Difficulty } from "../../src/lib/game/bot";
 import { Match } from "./src/Match";
+import { PrivacyLink } from "./src/PrivacyLink";
 import { colors, styles, Button, Tile } from "./src/ui";
 
 const levels = [
@@ -121,11 +122,14 @@ export default function App() {
                 trackColor={{ true: colors.tileGold }}
               />
             </View>
-            <Button
-              primary
-              label="Start practice"
-              onPress={() => setPlaying(true)}
-            />
+            <View style={{ gap: 4 }}>
+              <Button
+                primary
+                label="Start practice"
+                onPress={() => setPlaying(true)}
+              />
+              <PrivacyLink />
+            </View>
           </ScrollView>
         )}
       </SafeAreaView>
