@@ -25,6 +25,13 @@ npx eas-cli@28.5.0 submit --platform ios --profile production
 5. Create an internal group first and test on a physical iPhone. Check the icon, cold launch, offline play, layout, and coach review. Check a small screen if available. Report the build number with any issues.
 6. Create an external group, attach the verified build and submit it for TestFlight review. Once approved, invite the intended testers by email. This is separate from releasing publicly on the App Store.
 
+## Privacy before external review
+
+1. After the web deployment, open https://fibblr.vercel.app/privacy in a private browser window. Check that the iPhone policy appears without signing in.
+2. In App Store Connect, open Fibblr → App Privacy. Set the Privacy Policy URL to https://fibblr.vercel.app/privacy and save. Review the data collection answers against the actual release and [Apple’s disclosure guidance](https://developer.apple.com/app-store/app-privacy-details/). Practice and Coach run on device. [TestFlight](https://www.apple.com/legal/privacy/data/en/test-flight/) separately provides tester details, diagnostics and feedback.
+3. Install the new build internally. Open Privacy Policy from the start screen and from the bottom of Rules during a match. Return to the game and check that the board is unchanged.
+4. Keep TestFlight feedback monitored for privacy requests. Replace that contact method before distribution outside TestFlight. Revisit the policy and disclosures before adding accounts, online play or analytics.
+
 ## Beta app description
 
 Fibblr is a number game for iPhone. Build Fibonacci sequences across a 15×15 board, use bonus squares and try to beat a computer opponent. Choose from three difficulty levels and turn on Coach to see where you could have scored more. Practice works offline without an account. Leaving a match or restarting the app clears that game.

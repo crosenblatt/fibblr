@@ -12,6 +12,7 @@ import {
   GAME_RULES,
   TILE_COUNTS,
 } from "../../../src/lib/game/rules";
+import { PrivacyLink } from "./PrivacyLink";
 import { Button, colors, styles, Tile } from "./ui";
 
 export function RulesModal({ close }: { close: () => void }) {
@@ -87,6 +88,7 @@ export function RulesModal({ close }: { close: () => void }) {
                 ))}
               </View>
             </View>
+            <PrivacyLink />
           </ScrollView>
           <Button primary label="Got it" onPress={close} />
         </View>
